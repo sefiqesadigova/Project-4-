@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
-  <script src="script.js?v=5" defer></script>
+  <link rel="stylesheet" href="styles.css?v=9">
+  <script src="script.js?v=6" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -164,7 +164,7 @@
               <div class="board-legend mono"><span><i class="checker-key ai-key"></i> YOU</span><span><i class="checker-key player-key"></i> COMPUTER</span></div>
               <div class="board-bottom-controls">
                 <button class="bear-off-button" id="bear-off-button" type="button" disabled>Bear off <span aria-hidden="true">→</span></button>
-                <span class="off-count mono">OFF <b id="player-off-count">0</b> <i>—</i> CPU <b id="ai-off-count">0</b></span>
+                <span class="off-count mono">YOU: <b id="player-off-count">0/15</b> <i>—</i> CPU: <b id="ai-off-count">0/15</b></span>
               </div>
             </div>
           </div>
@@ -177,6 +177,14 @@
             <div class="skill-list" id="skill-list" role="list"></div>
             <p class="skills-note mono">COMPLETE A TURN TO REVEAL A SKILL</p>
           </aside>
+        </div>
+        <div id="game-over-modal" class="game-over-modal" hidden>
+          <div class="game-over-dialog" role="dialog" aria-modal="true" aria-labelledby="game-over-title" aria-describedby="game-over-score">
+            <p class="eyebrow mono">UZUN NARD · FINAL SCORE</p>
+            <h3 id="game-over-title">You Won!</h3>
+            <p id="game-over-score" class="game-over-score"></p>
+            <button id="play-again-button" class="small-button" type="button">Play Again</button>
+          </div>
         </div>
       </section>
     </section>

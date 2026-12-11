@@ -329,14 +329,14 @@ const NARD_SKILLS = [
   }
 
   function playerIndex(player) {
-    return player === 1 ? 0 : 1;
+    return player === -1 ? 0 : 1;
   }
 
   function canBearOff(state, player) {
     if (state.bar[playerIndex(player)] > 0) return false;
     return state.points.every((count, point) => {
       if (Math.sign(count) !== player || count === 0) return true;
-      return player === 1 ? point >= 18 : point >= 6 && point <= 11;
+      return player === -1 ? point >= 6 && point <= 11 : point >= 18;
     });
   }
 
@@ -349,11 +349,11 @@ const NARD_SKILLS = [
   function movesForDie(state, player, die) {
     const moves = [];
     const barIndex = playerIndex(player);
-    const head = player === 1 ? 0 : 12;
+    const head = player === -1 ? 12 : 0;
     const headMoveLimit = state.openingDouble[barIndex] ? 2 : 1;
 
     if (state.bar[barIndex] > 0) {
-      const destination = player === 1 ? die - 1 : 12 + die - 1;
+      const destination = player === -1 ? 12 + die - 1 : die - 1;
       if (canLand(state, destination, player)) {
         moves.push({ from: "bar", to: destination, die });
       }
@@ -363,8 +363,8 @@ const NARD_SKILLS = [
     for (let point = 0; point < 24; point++) {
       if (Math.sign(state.points[point]) !== player) continue;
       if (point === head && state.headMoves[barIndex] >= headMoveLimit) continue;
-      const homeStart = player === 1 ? 18 : 6;
-      const homeEnd = player === 1 ? 24 : 12;
+      const homeStart = player === -1 ? 6 : 18;
+      const homeEnd = player === -1 ? 12 : 24;
       const inHome = point >= homeStart && point < homeEnd;
       if (inHome && canBearOff(state, player) && point + die >= homeEnd) {
         const exact = die === homeEnd - point;
@@ -388,7 +388,7 @@ const NARD_SKILLS = [
       next.bar[index]--;
     } else {
       next.points[move.from] -= player;
-      if (move.from === (player === 1 ? 0 : 12)) next.headMoves[index]++;
+      if (move.from === (player === -1 ? 12 : 0)) next.headMoves[index]++;
     }
     if (move.to === "off") {
       next.off[index]++;
@@ -466,7 +466,7 @@ const NARD_SKILLS = [
 
   const game = {
     state: initialState(),
-    player: 1,
+    player: -1,
     dice: [],
     displayDice: [],
     selected: null,
@@ -563,7 +563,7 @@ const NARD_SKILLS = [
   function checkerMarkup(player, count) {
     const visible = count;
     let markup = `<div class="checker-stack" aria-hidden="true">`;
-    for (let i = 0; i < visible; i++) markup += `<span class="checker ${player === 1 ? "player" : "ai"}"></span>`;
+    for (let i = 0; i < visible; i++) markup += `<span class="checker ${player === -1 ? "ai" : "player"}"></span>`;
     markup += "</div>";
     if (count > visible) markup += `<span class="checker-count">${count}</span>`;
     return markup;
@@ -586,14 +586,14 @@ const NARD_SKILLS = [
     aiBar.querySelector(".bar-count").textContent = game.state.bar[1] ? String(game.state.bar[1]) : "";
     $("player-off-count").textContent = String(game.state.off[0]);
     $("ai-off-count").textContent = String(game.state.off[1]);
-    const canPlayerBearOff = game.player === 1 && game.legal.some(move => move.to === "off") && !game.rolling && !game.gameOver;
+    const canPlayerBearOff = game.player === -1 && game.legal.some(move => move.to === "off") && !game.rolling && !game.gameOver;
     $("bear-off-button").disabled = !canPlayerBearOff;
     $("bear-off-button").classList.toggle("is-available", canPlayerBearOff);
     playerBar.querySelectorAll(".checker").forEach(element => element.remove());
     aiBar.querySelectorAll(".checker").forEach(element => element.remove());
-    for (let i = 0; i < Math.min(game.state.bar[0], 3); i++) playerBar.insertAdjacentHTML("afterbegin", '<span class="checker player"></span>');
-    for (let i = 0; i < Math.min(game.state.bar[1], 3); i++) aiBar.insertAdjacentHTML("afterbegin", '<span class="checker ai"></span>');
-    const yourTurn = game.player === 1;
+    for (let i = 0; i < Math.min(game.state.bar[0], 3); i++) playerBar.insertAdjacentHTML("afterbegin", '<span class="checker ai"></span>');
+    for (let i = 0; i < Math.min(game.state.bar[1], 3); i++) aiBar.insertAdjacentHTML("afterbegin", '<span class="checker player"></span>');
+    const yourTurn = game.player === -1;
     $("turn-label").textContent = game.gameOver ? "Game complete" : yourTurn ? "Your turn" : "Computer's turn";
     $("turn-label").parentElement.classList.toggle("ai-turn", !yourTurn && !game.gameOver);
     $("roll-button").disabled = game.rolling || game.gameOver || !yourTurn || game.dice.length > 0;
@@ -603,10 +603,10 @@ const NARD_SKILLS = [
 
   function checkerAnchor(position, player) {
     if (position === "bar") {
-      return board.querySelector(`[data-bar="${player === 1 ? "player" : "ai"}"]`);
+      return board.querySelector(`[data-bar="${player === -1 ? "player" : "ai"}"]`);
     }
     if (position === "off") {
-      return $(player === 1 ? "player-off-count" : "ai-off-count");
+      return $(player === -1 ? "player-off-count" : "ai-off-count");
     }
     return board.querySelector(`[data-point="${position}"]`);
   }
@@ -626,7 +626,7 @@ const NARD_SKILLS = [
     const dx = endX - startX;
     const dy = endY - startY;
     const flight = document.createElement("span");
-    flight.className = `checker ${player === 1 ? "player" : "ai"} checker-flight`;
+    flight.className = `checker ${player === -1 ? "ai" : "player"} checker-flight`;
     flight.style.transform = `translate3d(${startX}px,${startY}px,0) translate(-50%,-50%)`;
     document.body.appendChild(flight);
     const startTime = performance.now();
@@ -653,7 +653,7 @@ const NARD_SKILLS = [
       window.setTimeout(() => {
         const stack = target.querySelector(".checker-stack");
         const arriving = stack && Array.from(stack.querySelectorAll(".checker")).reverse()
-          .find(checker => checker.classList.contains(player === 1 ? "player" : "ai"));
+          .find(checker => checker.classList.contains(player === -1 ? "ai" : "player"));
         if (!arriving) return;
         arriving.classList.add("is-arriving");
         window.setTimeout(() => arriving.classList.remove("is-arriving"), duration);
@@ -789,26 +789,26 @@ const NARD_SKILLS = [
 
   function endTurn() {
     const endingPlayerIndex = playerIndex(game.player);
-    if (game.player === 1) unlockNextSkill();
+    if (game.player === -1) unlockNextSkill();
     game.state.headMoves[endingPlayerIndex] = 0;
     game.state.openingDouble[endingPlayerIndex] = false;
     game.selected = null;
     game.legal = [];
     game.dice = [];
     game.displayDice = [];
-    if (game.player === 1) {
-      game.player = -1;
+    if (game.player === -1) {
+      game.player = 1;
       render();
       window.setTimeout(playAiTurn, 700);
     } else {
-      game.player = 1;
+      game.player = -1;
       setMessage("Your turn. Roll the dice.");
       render();
     }
   }
 
   function handlePointClick(from) {
-    if (game.player !== 1 || game.rolling || game.gameOver || !game.dice.length) return;
+    if (game.player !== -1 || game.rolling || game.gameOver || !game.dice.length) return;
     if (from === "bar" && game.state.bar[0] > 0) {
       const moves = validMovesFrom(game.state, game.player, game.dice, "bar");
       if (moves.length) {
@@ -831,7 +831,7 @@ const NARD_SKILLS = [
       return;
     }
     const count = typeof from === "number" ? game.state.points[from] : 0;
-    if (count > 0) {
+    if (count < 0) {
       const moves = validMovesFrom(game.state, game.player, game.dice, from);
       if (moves.length) {
         game.selected = from;
@@ -847,13 +847,13 @@ const NARD_SKILLS = [
   }
 
   function performMove(move) {
-    animateChecker(move.from, move.to, 1);
-    game.state = applyMove(game.state, move, 1);
+    animateChecker(move.from, move.to, -1);
+    game.state = applyMove(game.state, move, -1);
     consumeDisplayDie(move.die);
     game.dice = removeDie(game.dice, move.die);
     if (move.to === "off") {
       setMessage("Checker borne off — nice work!");
-    } else if (move.to >= 18) {
+    } else if (move.to >= 6 && move.to <= 11) {
       setMessage("Advancing your checkers toward home.");
     } else {
       setMessage("Good move. Keep going!");
@@ -873,7 +873,7 @@ const NARD_SKILLS = [
   }
 
   function rollDice() {
-    if (game.rolling || game.gameOver || game.player !== 1 || game.dice.length) return;
+    if (game.rolling || game.gameOver || game.player !== -1 || game.dice.length) return;
     game.rolling = true;
     const token = game.turnToken;
     setMessage("Rolling...");
@@ -895,14 +895,14 @@ const NARD_SKILLS = [
       if (sequences.every(sequence => !sequence.length)) {
         setMessage("No legal moves — passing your turn.");
         window.setTimeout(() => {
-          if (token === game.turnToken && game.player === 1 && !game.gameOver) endTurn();
+          if (token === game.turnToken && game.player === -1 && !game.gameOver) endTurn();
         }, 850);
       }
     }, 720);
   }
 
   function playAiTurn() {
-    if (game.gameOver || game.player !== -1) return;
+    if (game.gameOver || game.player !== 1) return;
     const first = 1 + Math.floor(Math.random() * 6);
     const second = 1 + Math.floor(Math.random() * 6);
     game.dice = first === second ? [first, first, first, first] : [first, second];
@@ -916,16 +916,16 @@ const NARD_SKILLS = [
     setMessage("Computer is rolling...");
     render();
     const playNextMove = () => {
-      if (token !== game.turnToken || game.gameOver || game.player !== -1) return;
-      const sequences = legalSequences(game.state, -1, game.dice);
+      if (token !== game.turnToken || game.gameOver || game.player !== 1) return;
+      const sequences = legalSequences(game.state, 1, game.dice);
       const moves = sequences.filter(sequence => sequence.length).map(sequence => sequence[0]);
       if (!moves.length) {
         endTurn();
         return;
       }
       const move = moves[Math.floor(Math.random() * moves.length)];
-      animateChecker(move.from, move.to, -1);
-      game.state = applyMove(game.state, move, -1);
+      animateChecker(move.from, move.to, 1);
+      game.state = applyMove(game.state, move, 1);
       consumeDisplayDie(move.die);
       game.dice = removeDie(game.dice, move.die);
       render();
@@ -942,7 +942,7 @@ const NARD_SKILLS = [
       }
     };
     window.setTimeout(() => {
-      if (token !== game.turnToken || game.gameOver || game.player !== -1) return;
+      if (token !== game.turnToken || game.gameOver || game.player !== 1) return;
       game.rolling = false;
       render();
       playNextMove();
@@ -957,7 +957,7 @@ const NARD_SKILLS = [
   $("new-game-button").addEventListener("click", () => {
     game.turnToken++;
     game.state = initialState();
-    game.player = 1;
+    game.player = -1;
     game.dice = [];
     game.displayDice = [];
     game.selected = null;

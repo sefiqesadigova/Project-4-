@@ -1,41 +1,99 @@
-﻿# Shafiga Sadigova — Personal Portfolio
+# Shafiga Sadigova | Personal Portfolio
 
-A dark-blue, Uzun Nard-inspired personal portfolio for SITE 1101 at ADA University, built with plain HTML, CSS, and JavaScript. The site introduces Shafiga Sadigova, an Electrical & Electronics Engineering undergraduate, and presents her hands-on work in electronics, programming, robotics, and community education.
+A personal portfolio website created for the SITE 1101 course at ADA University. Inspired by the traditional Azerbaijani game of Uzun Nard, the website combines a dark-blue visual identity with interactive elements to present Shafiga Sadigova's academic background, technical interests, projects, and community involvement.
 
-Live website: [https://sefiqesadigova.github.io/Project-4-/](https://sefiqesadigova.github.io/Project-4-/)
+**Live Preview:** [Visit the Portfolio](https://sefiqesadigova.github.io/Project-4-/)
 
-## Sections
-- `index.html` (`#home`) — Home: editorial introduction, portrait photo, academic focus, and CV download
-- `index.html` (`#about`) — About: background, education, achievements, and the playable Uzun Nard game
-- `index.html` (`#projects`) — Projects: Transistor-Based Logic Gates, Hour of Code, and the Autonomous Line-Following LEGO Robot, each with a photo, description, and video link
+## About the Website
 
-## Project structure
-    .
-    ├── index.html                      # Home, About, interactive Uzun Nard game, and Projects
-    ├── styles.css                      # Dark-blue theme, layout, animations, and responsive styles
-    ├── script.js                       # Navigation, custom cursor, and Uzun Nard game logic
-    ├── Shafiga-Sadigova-Resume.pdf     # CV
-    ├── shafigasadigova.PNG             # About section photo
-    ├── shafigasadigova2.PNG            # Hero portrait photo
-    ├── project1.PNG                    # Transistor-Based Logic Gates photo
-    ├── project2.PNG                    # Hour of Code photo
-    └── project3.png                    # Autonomous LEGO Robotics photo
+The portfolio is organized into three main sections, each highlighting a different part of Shafiga's background and experience.
 
-## Features
-- Dark-blue editorial design with crisp blue accents and a custom circular Nard cursor
-- Responsive layout optimized for single-viewport desktop and mobile screens
-- Gamified About section: play Uzun Nard as black checkers against the computer (white checkers) with 3D rolling dice, legal-move indicators, head-rule enforcement, and complete bearing-off rules
-- Locked skills on the About section unlock progressively as you play and complete turns
-- Project cards with photos, descriptions, and YouTube video links
-- Downloadable CV (PDF)
-- Shared navigation bar and footer with a link to this repository
+### 01. Home
+The landing page provides an introduction to Shafiga, featuring:
+- A personal portrait and introduction.
+- Her academic background in Electrical & Electronics Engineering.
+- Areas of interest and technical focus.
+- A downloadable CV.
 
-## Run locally
-No build step or dependencies are needed. Open `index.html` in a modern browser, or serve the folder with any static-file server. For example, with Python installed:
+### 02. About
+This section gives a closer look at her education, achievements, and personal background. It also includes an interactive Uzun Nard game, allowing visitors to play as black against a computer-controlled white opponent.
 
-    python -m http.server 8000
+### 03. Projects
+A collection of practical and educational projects, including:
+- **Transistor-Based Logic Gates** — Building basic logic gates using transistors.
+- **Hour of Code** — Participating in an educational coding activity.
+- **Autonomous Line-Following LEGO Robot** — Building and programming a LEGO robot capable of following a line independently.
 
-Then visit `http://localhost:8000`. The typefaces are loaded from Google Fonts; system sans-serif fallbacks are used if the fonts are unavailable.
+Each project includes a photograph, a short explanation, and a link to its corresponding video.
 
-## Built with
-HTML, CSS, and JavaScript. The site was developed with the help of GitHub Copilot in VS Code.
+## Interactive Elements & Features
+
+Beyond its portfolio content, the website includes several interactive details:
+
+- **Visual Design:** A dark-blue theme with bright blue accents, subtle animations, and a custom circular cursor inspired by Nard.
+- **Responsive Layout:** Designed to adapt to desktop and mobile screen sizes.
+- **Uzun Nard Game:** A playable game featuring 3D dice animations, legal-move indicators, head-rule enforcement, and complete bearing-off rules.
+- **Progressive Skill Unlocking:** Skills displayed in the About section become available as the player completes turns and progresses through the game.
+- **Project Showcase:** Individual project cards with images, descriptions, and YouTube video links.
+- **CV Access:** Visitors can download Shafiga's resume directly from the website.
+- **Navigation:** A shared navigation bar and footer, including a link to the GitHub repository.
+
+## Technologies & Tools
+
+The website was developed using standard web technologies, without additional frameworks or build tools.
+
+| Technology | Purpose |
+|---|---|
+| HTML | Page structure and content |
+| CSS | Styling, animations, layouts, and responsiveness |
+| JavaScript | Navigation, cursor interactions, and game functionality |
+| VS Code | Development environment |
+| GitHub Copilot | AI-assisted development |
+
+Google Fonts provides the website's typography, with system sans-serif fonts as fallbacks.
+
+## Project Structure
+
+```text
+Project-4-/
+│
+├── index.html
+│   └── Home, About, Uzun Nard game, and Projects
+│
+├── styles.css
+│   └── Visual styling, animations, and responsive layout
+│
+├── script.js
+│   └── Navigation, custom cursor, and game mechanics
+│
+├── Shafiga-Sadigova-Resume.pdf
+│
+├── shafigasadigova.PNG
+├── shafigasadigova2.PNG
+│
+├── project1.PNG
+├── project2.PNG
+└── project3.png
+```
+
+## Running the Project Locally
+
+No installation, dependencies, or compilation are required.
+
+1. Download or clone the repository.
+2. Open the project folder.
+3. Launch `index.html` in a modern web browser.
+
+Alternatively, run a local server using Python:
+
+```bash
+python -m http.server 8000
+```
+
+Then open:
+
+```text
+http://localhost:8000
+```
+
+The website can run directly in a browser, provided the required project files are kept in their original locations.

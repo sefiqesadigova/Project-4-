@@ -138,10 +138,12 @@ img { display: block; max-width: 100%; }
 .pip { width: 7px; height: 7px; align-self: center; justify-self: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #655442, #19140f 68%); box-shadow: inset 0 1px 1px rgba(255,255,255,.36), 0 1px 1px rgba(255,255,255,.28); }
 .game-controls { display: flex; gap: 6px; }
 .small-button, .icon-button { border: 1px solid rgba(56,189,248,.34); border-radius: 3px; background: rgba(29,78,216,.18); color: #e8f4ff; cursor: pointer; transition: transform .2s ease, opacity .2s ease, border-color .2s ease, background-color .2s ease; }
-.small-button { min-height: 34px; padding: 0 11px; font-size: 10px; }
+.small-button { min-height: 36px; padding: 0 12px; border-color: #60a5fa; background: #2563eb; color: #fff; font-size: 11px; font-weight: 700; }
 .small-button span { margin-left: 4px; color: var(--cyan); }
 .small-button:hover, .icon-button:hover { transform: translateY(-1px); border-color: var(--cyan); background: rgba(29,78,216,.33); box-shadow: 0 0 15px rgba(56,189,248,.13); }
-.small-button:disabled { opacity: .45; cursor: not-allowed; }
+.small-button:hover { background: #1d4ed8; }
+.small-button:focus-visible, .icon-button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.small-button:disabled { opacity: .58; cursor: not-allowed; }
 .icon-button { width: 34px; font-size: 19px; }
 .game-message { min-height: 18px; margin: 11px 0; color: #91a3bd; font-size: 10px; }
 .board-wrap { position: relative; padding: 18px 15px 15px; overflow: hidden; border: 2px solid #9a6b30; border-radius: 9px; background: linear-gradient(145deg, #70421f, #29170f 48%, #58331b); box-shadow: inset 0 0 0 4px rgba(224,177,99,.28), inset 0 0 30px rgba(0,0,0,.62), 0 13px 30px rgba(0,0,0,.35); }
@@ -617,11 +619,18 @@ main { position: relative; min-height: 0; flex: 1 1 auto; }
 
 @media (min-width: 921px) {
   .game-layout { grid-template-columns: minmax(0,1fr) minmax(230px,280px); justify-content: center; max-width: 1600px; margin: 0 auto; }
-  .board-column { width: 100%; max-width: none; min-height: 0; }
-  .board-wrap { display: flex; min-height: 0; flex-direction: column; }
-  .backgammon-board { min-height: 640px; flex: 1 1 auto; aspect-ratio: 1.82 / 1; grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
-  .checker { width: min(38px, 88%); margin: -13px 0; }
+  .board-column { width: 100%; max-width: none; min-height: 0; padding: 12px; }
+  .game-message { margin: 8px 0; }
+  .board-wrap { display: flex; min-height: 0; flex-direction: column; padding: 12px 12px 11px; }
+  .backgammon-board { height: clamp(430px, 56vh, 520px); min-height: 0; flex: 0 0 auto; aspect-ratio: auto; grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
+  .checker-stack { padding-top: 12px; }
+  .point.bottom .checker-stack { padding-bottom: 12px; }
+  .checker { width: min(27px, 88%); margin: -8px 0; }
   .bar .checker { width: 30px; }
+  .top-label { margin-bottom: 6px; }
+  .bottom-label { margin-top: 6px; }
+  .board-legend { margin-top: 8px; }
+  .board-bottom-controls { margin-top: 8px; }
 }
 @media (min-width: 1101px) and (max-width: 1200px) {
   .checker { width: min(26px, 88%); margin: -8px 0; }

@@ -137,10 +137,10 @@ img { display: block; max-width: 100%; }
 .die-pips { display: grid; width: 78%; height: 78%; grid-template: repeat(3,1fr)/repeat(3,1fr); transform: translateZ(1px); }
 .pip { width: 7px; height: 7px; align-self: center; justify-self: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #655442, #19140f 68%); box-shadow: inset 0 1px 1px rgba(255,255,255,.36), 0 1px 1px rgba(255,255,255,.28); }
 .game-controls { display: flex; gap: 6px; }
-.small-button, .icon-button, .unlock-button { border: 1px solid rgba(56,189,248,.34); border-radius: 3px; background: rgba(29,78,216,.18); color: #e8f4ff; cursor: pointer; transition: transform .2s ease, opacity .2s ease, border-color .2s ease, background-color .2s ease; }
+.small-button, .icon-button { border: 1px solid rgba(56,189,248,.34); border-radius: 3px; background: rgba(29,78,216,.18); color: #e8f4ff; cursor: pointer; transition: transform .2s ease, opacity .2s ease, border-color .2s ease, background-color .2s ease; }
 .small-button { min-height: 34px; padding: 0 11px; font-size: 10px; }
 .small-button span { margin-left: 4px; color: var(--cyan); }
-.small-button:hover, .icon-button:hover, .unlock-button:hover { transform: translateY(-1px); border-color: var(--cyan); background: rgba(29,78,216,.33); box-shadow: 0 0 15px rgba(56,189,248,.13); }
+.small-button:hover, .icon-button:hover { transform: translateY(-1px); border-color: var(--cyan); background: rgba(29,78,216,.33); box-shadow: 0 0 15px rgba(56,189,248,.13); }
 .small-button:disabled { opacity: .45; cursor: not-allowed; }
 .icon-button { width: 34px; font-size: 19px; }
 .game-message { min-height: 18px; margin: 11px 0; color: #91a3bd; font-size: 10px; }
@@ -213,13 +213,16 @@ img { display: block; max-width: 100%; }
 .progress-track { height: 3px; margin: 15px 0 13px; overflow: hidden; background: #17243a; }
 .progress-track span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow: 0 0 9px var(--cyan); transition: transform .45s ease; }
 .skill-list { display: flex; flex-direction: column; gap: 7px; }
-.skill-card { display: flex; align-items: center; gap: 10px; min-height: 39px; padding: 7px 8px; border: 1px solid rgba(143,171,211,.1); border-radius: 3px; background: rgba(255,255,255,.018); color: #64748b; font-size: 10px; transition: transform .3s ease, opacity .3s ease, color .3s ease, background-color .3s ease, border-color .3s ease; }
-.skill-icon { display: grid; width: 23px; height: 23px; flex: 0 0 auto; place-items: center; border-radius: 5px; background: #131d2e; color: #596a84; font-size: 11px; }
-.skill-card.is-unlocked { border-color: rgba(56,189,248,.32); background: rgba(29,78,216,.11); color: #e7f2ff; animation: skill-pop .5s ease both; }
+.skill-card { display: flex; align-items: center; gap: 10px; min-height: 47px; padding: 7px 8px; border: 1px solid rgba(143,171,211,.12); border-radius: 3px; background: rgba(255,255,255,.018); color: #64748b; font-size: 10px; transition: transform .3s ease, opacity .3s ease, color .3s ease, background-color .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.skill-card.is-locked { border-color: rgba(107,128,160,.12); background: rgba(255,255,255,.012); color: #8290a5; }
+.skill-icon { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 5px; background: #131d2e; color: #596a84; font-size: 12px; }
+.skill-copy { display: grid; min-width: 0; gap: 3px; }
+.skill-title { color: inherit; font-size: 10px; font-weight: 600; line-height: 1.35; }
+.skill-description { color: #8699b5; font-size: 8px; line-height: 1.4; }
+.skill-card.is-locked .skill-description { color: #63728a; font-size: 7px; }
+.skill-card.is-locked .skill-icon { background: #111a29; color: #73829a; }
+.skill-card.is-unlocked { border-color: rgba(56,189,248,.44); background: linear-gradient(110deg, rgba(29,78,216,.17), rgba(56,189,248,.06)); color: #e7f2ff; box-shadow: inset 0 0 18px rgba(56,189,248,.05), 0 0 16px rgba(56,189,248,.09); animation: skill-reveal .6s cubic-bezier(.2,.8,.2,1) both; }
 .skill-card.is-unlocked .skill-icon { background: rgba(56,189,248,.15); color: var(--cyan); }
-.unlock-button { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-top: auto; padding: 0 10px; font-size: 10px; }
-.unlock-button span { color: var(--cyan); }
-.unlock-button[aria-pressed="true"] { border-color: rgba(56,189,248,.2); background: rgba(255,255,255,.04); color: #9aa8be; }
 .skills-note { margin: 12px 0 0; color: #5e6f88; font-size: 7px; text-align: center; }
 
 .projects { padding-top: 130px; padding-bottom: 145px; }
@@ -259,7 +262,7 @@ img { display: block; max-width: 100%; }
 @keyframes hero-fade-up { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes portrait-card-in { from { opacity: 0; transform: translateY(24px) rotate(5deg) scale(.97); } to { opacity: 1; transform: rotate(2deg) scale(1); } }
 @keyframes accent-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-@keyframes skill-pop { 0% { opacity: .7; transform: scale(.94); } 55% { opacity: 1; transform: scale(1.025); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes skill-reveal { 0% { opacity: .35; transform: translateX(8px) scale(.96); box-shadow: 0 0 0 rgba(56,189,248,0); } 55% { opacity: 1; transform: translateX(0) scale(1.015); box-shadow: 0 0 22px rgba(56,189,248,.22); } 100% { opacity: 1; transform: translateX(0) scale(1); box-shadow: inset 0 0 18px rgba(56,189,248,.05), 0 0 16px rgba(56,189,248,.09); } }
 @keyframes toast-in { from { opacity: 0; transform: translateX(18px) scale(.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(18px); } }
 @keyframes die-roll {
@@ -276,11 +279,10 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 920px) {
   .game-layout { grid-template-columns: 1fr; }
-  .skills-panel { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 10px 20px; }
+  .skills-panel { display: grid; grid-template-columns: 1fr; align-items: center; gap: 10px 20px; }
   .skills-heading { grid-column: 1; }
   .progress-track { grid-column: 1; margin: 0; }
   .skill-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); }
-  .unlock-button { grid-column: 2; grid-row: 1 / 3; margin-top: 0; }
   .skills-note { display: none; }
 }
 @media (max-width: 680px) {
@@ -324,7 +326,6 @@ img { display: block; max-width: 100%; }
   .skills-panel { display: flex; padding: 16px 13px; }
   .progress-track { margin: 13px 0; }
   .skill-list { display: flex; }
-  .unlock-button { margin-top: 14px; }
   .skills-note { display: block; }
   .projects { padding-top: 88px; padding-bottom: 94px; }
   .projects-heading { display: block; margin-bottom: 36px; }
@@ -702,6 +703,7 @@ main { position: relative; min-height: 0; flex: 1 1 auto; }
   .point.legal-point::after { animation: none; }
   .nard-cursor.is-hovering .nard-cursor-piece { animation: none; }
   .has-js [data-reveal] { opacity: 1; transform: none; }
+  .skill-card.is-unlocked { animation: none; }
 }
 @keyframes nard-cursor-pulse {
   from { transform: scale(1.16); }

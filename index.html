@@ -169,12 +169,11 @@
           <aside class="skills-panel" aria-labelledby="skills-title">
             <div class="skills-heading">
               <div><p class="eyebrow mono">ACHIEVEMENTS</p><h4 id="skills-title">Skills unlocked</h4></div>
-              <span class="skill-count mono" id="skill-count">0 / 6</span>
+              <span class="skill-count mono" id="skill-count" aria-live="polite">0 / 6</span>
             </div>
             <div class="progress-track"><span id="skill-progress"></span></div>
-            <div class="skill-list" id="skill-list"></div>
-            <button class="unlock-button" id="unlock-all-button" type="button" aria-pressed="false">Unlock all skills <span aria-hidden="true">✦</span></button>
-            <p class="skills-note mono">PLAY A TURN TO REVEAL A SKILL</p>
+            <div class="skill-list" id="skill-list" role="list"></div>
+            <p class="skills-note mono">COMPLETE A TURN TO REVEAL A SKILL</p>
           </aside>
         </div>
       </section>

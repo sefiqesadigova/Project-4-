@@ -1,14 +1,15 @@
+// Edit these titles and descriptions to customize the skills earned in Uzun Nərd.
+const NARD_SKILLS = [
+  { title: "Machine Learning", description: "Train models to recognize patterns in data." },
+  { title: "Circuit Design & Electronics", description: "Build circuits and understand electronic systems." },
+  { title: "C Programming", description: "Write efficient programs close to the hardware." },
+  { title: "Digital Logic & Hardware", description: "Turn logical rules into practical hardware." },
+  { title: "Robotics & Embedded Systems", description: "Connect code to sensors, motors, and microcontrollers." },
+  { title: "Problem Solving & Engineering", description: "Break complex challenges into practical solutions." }
+];
+
 (() => {
   "use strict";
-
-  const SKILLS = [
-    { name: "Machine Learning", icon: "✧" },
-    { name: "Circuit Design & Electronics", icon: "⌁" },
-    { name: "C Programming", icon: "C" },
-    { name: "Digital Logic & Hardware", icon: "◇" },
-    { name: "Robotics & Embedded Systems", icon: "⌘" },
-    { name: "Problem Solving & Engineering", icon: "✦" }
-  ];
 
   function initAmbientCanvas() {
     const canvas = document.getElementById("ambient-canvas");
@@ -470,11 +471,9 @@
     displayDice: [],
     selected: null,
     legal: [],
-    moveCount: 0,
     rolling: false,
     gameOver: false,
     unlocked: new Set(),
-    unlockAll: false,
     turnToken: 0
   };
   let audioContext;
@@ -673,12 +672,13 @@
     $("game-message").textContent = message;
   }
 
-  function unlockSkill(index) {
-    if (game.unlocked.has(index)) return;
+  function unlockNextSkill() {
+    const index = game.unlocked.size;
+    if (index >= NARD_SKILLS.length) return;
     game.unlocked.add(index);
     updateSkills();
     playUnlockSound();
-    showToast(SKILLS[index].name);
+    showToast(NARD_SKILLS[index].title);
   }
 
   function playUnlockSound() {
@@ -704,22 +704,55 @@
   function updateSkills() {
     const list = $("skill-list");
     if (!list) return;
-    list.innerHTML = SKILLS.map((skill, index) => {
-      const unlocked = game.unlockAll || game.unlocked.has(index);
-      return `<div class="skill-card${unlocked ? " is-unlocked" : ""}"><span class="skill-icon">${skill.icon}</span><span>${skill.name}</span></div>`;
-    }).join("");
-    const count = game.unlockAll ? SKILLS.length : game.unlocked.size;
-    $("skill-count").textContent = `${count} / ${SKILLS.length}`;
-    $("skill-progress").style.transform = `scaleX(${count / SKILLS.length})`;
-    $("unlock-all-button").setAttribute("aria-pressed", String(game.unlockAll));
-    $("unlock-all-button").innerHTML = game.unlockAll ? 'All skills revealed <span aria-hidden="true">✓</span>' : 'Unlock all skills <span aria-hidden="true">✦</span>';
+    const unlockState = NARD_SKILLS.map((_, index) => game.unlocked.has(index) ? "1" : "0").join("");
+    if (list.dataset.unlockState !== unlockState) {
+      list.replaceChildren(...NARD_SKILLS.map((skill, index) => {
+        const unlocked = game.unlocked.has(index);
+        const card = document.createElement("article");
+        card.className = `skill-card ${unlocked ? "is-unlocked" : "is-locked"}`;
+        card.setAttribute("role", "listitem");
+
+        const icon = document.createElement("span");
+        icon.className = "skill-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = unlocked ? "✦" : "🔒";
+
+        const content = document.createElement("span");
+        content.className = "skill-copy";
+        const title = document.createElement("span");
+        title.className = "skill-title";
+        title.textContent = unlocked ? skill.title : `Locked Skill #${index + 1}`;
+        const description = document.createElement("span");
+        description.className = "skill-description";
+        description.textContent = unlocked ? skill.description : "Complete a turn to reveal";
+        content.append(title, description);
+        card.append(icon, content);
+        return card;
+      }));
+      list.dataset.unlockState = unlockState;
+    }
+    const count = game.unlocked.size;
+    $("skill-count").textContent = `${count} / ${NARD_SKILLS.length}`;
+    $("skill-progress").style.transform = `scaleX(${count / NARD_SKILLS.length})`;
   }
 
   function showToast(skillName) {
     const region = $("toast-region");
     const toast = document.createElement("div");
     toast.className = "skill-toast";
-    toast.innerHTML = `<span class="toast-star" aria-hidden="true">✦</span><span><span class="toast-label">SKILL UNLOCKED</span><span class="toast-name">${skillName}</span></span>`;
+    const star = document.createElement("span");
+    star.className = "toast-star";
+    star.setAttribute("aria-hidden", "true");
+    star.textContent = "✦";
+    const content = document.createElement("span");
+    const label = document.createElement("span");
+    label.className = "toast-label";
+    label.textContent = "SKILL UNLOCKED";
+    const name = document.createElement("span");
+    name.className = "toast-name";
+    name.textContent = skillName;
+    content.append(label, name);
+    toast.append(star, content);
     region.appendChild(toast);
     window.setTimeout(() => {
       toast.style.animation = "toast-out .25s ease forwards";
@@ -736,7 +769,7 @@
       game.gameOver = true;
       game.dice = [];
       game.displayDice = [];
-      unlockSkill(5);
+      unlockNextSkill();
       setMessage("You won! A brilliant finish — start a new game for another round.");
       return true;
     }
@@ -756,6 +789,7 @@
 
   function endTurn() {
     const endingPlayerIndex = playerIndex(game.player);
+    if (game.player === 1) unlockNextSkill();
     game.state.headMoves[endingPlayerIndex] = 0;
     game.state.openingDouble[endingPlayerIndex] = false;
     game.selected = null;
@@ -817,18 +851,13 @@
     game.state = applyMove(game.state, move, 1);
     consumeDisplayDie(move.die);
     game.dice = removeDie(game.dice, move.die);
-    game.moveCount++;
-    unlockSkill(1);
     if (move.to === "off") {
-      unlockSkill(4);
       setMessage("Checker borne off — nice work!");
     } else if (move.to >= 18) {
-      unlockSkill(3);
       setMessage("Advancing your checkers toward home.");
     } else {
       setMessage("Good move. Keep going!");
     }
-    if (game.moveCount >= 3 || (game.dice.length > 0 && game.dice[0] === game.dice[1])) unlockSkill(2);
     game.selected = null;
     game.legal = [];
     const completed = finishTurnIfNeeded();
@@ -847,7 +876,6 @@
     if (game.rolling || game.gameOver || game.player !== 1 || game.dice.length) return;
     game.rolling = true;
     const token = game.turnToken;
-    unlockSkill(0);
     setMessage("Rolling...");
     const first = 1 + Math.floor(Math.random() * 6);
     const second = 1 + Math.floor(Math.random() * 6);
@@ -860,7 +888,6 @@
       game.state.openingDouble[playerIndexForRoll] = game.state.firstTurn[playerIndexForRoll] &&
         first === second && [3, 4, 6].includes(first);
       game.state.firstTurn[playerIndexForRoll] = false;
-      if (first === second) unlockSkill(2);
       game.rolling = false;
       setMessage(first === second ? `Double ${first}s! You have four moves.` : "Select one of your checkers to see its legal moves.");
       render();
@@ -935,19 +962,11 @@
     game.displayDice = [];
     game.selected = null;
     game.legal = [];
-    game.moveCount = 0;
     game.rolling = false;
     game.gameOver = false;
     game.unlocked.clear();
-    game.unlockAll = false;
     setMessage("New game ready. Roll the dice to start your turn.");
     render();
-  });
-  $("unlock-all-button").addEventListener("click", event => {
-    game.unlockAll = !game.unlockAll;
-    event.currentTarget.setAttribute("aria-pressed", String(game.unlockAll));
-    if (game.unlockAll) showToast("All skills revealed");
-    updateSkills();
   });
   document.querySelector(".menu-toggle").addEventListener("click", event => {
     const button = event.currentTarget;

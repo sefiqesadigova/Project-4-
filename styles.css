@@ -444,11 +444,9 @@ main { position: relative; min-height: 0; flex: 1 1 auto; }
 .portrait-card-foot > div { display: grid; gap: 5px; }
 .portrait-discipline { color: #71cdf7; font-size: 7px; letter-spacing: .14em; text-transform: uppercase; }
 .portrait-name { color: #f2f8ff; font-family: var(--display); font-size: 21px; letter-spacing: .015em; }
-.engineering-badge { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(67,178,250,.6); border-radius: 11px; background: linear-gradient(145deg, rgba(24,92,155,.7), rgba(9,30,61,.96)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 22px rgba(56,189,248,.16); color: #70d7ff; }
-.engineering-badge svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.portrait-index { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(67,178,250,.6); border-radius: 11px; background: linear-gradient(145deg, rgba(24,92,155,.7), rgba(9,30,61,.96)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 22px rgba(56,189,248,.16); color: #7dd3fc; font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: .08em; }
 .portrait-accent { position: absolute; z-index: 2; display: grid; place-items: center; border: 1px solid rgba(79,180,255,.42); background: linear-gradient(145deg, rgba(19,63,112,.88), rgba(6,21,44,.92)); box-shadow: 0 8px 26px rgba(0,0,0,.28), 0 0 22px rgba(29,78,216,.18); color: #8cdbff; animation: accent-float 5s ease-in-out infinite; }
 .portrait-accent-top { top: -3%; right: 2%; min-height: 31px; padding: 0 10px; border-radius: 6px; font-size: 8px; letter-spacing: .13em; animation-delay: .5s; }
-.portrait-accent-side { top: 43%; left: -1%; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; animation-delay: 1.2s; }
 .scroll-cue { z-index: 3; bottom: 13px; color: #83b9e8; animation: hero-fade-up .7s .6s cubic-bezier(.2,.8,.2,1) backwards; }
 .about, .projects { min-height: 100%; }
 
@@ -565,9 +563,8 @@ main { position: relative; min-height: 0; flex: 1 1 auto; }
   .portrait-card-head { padding: 0 12px; font-size: 7px; }
   .portrait-card-foot { gap: 10px; padding: 10px 13px; }
   .portrait-name { font-size: 19px; }
-  .engineering-badge { width: 42px; height: 42px; }
+  .portrait-index { width: 42px; height: 42px; }
   .portrait-accent-top { right: 0; }
-  .portrait-accent-side { left: 0; }
   .scroll-cue { display: none; }
   .home-overview { grid-template-columns: minmax(0,1fr); width: calc(100% - 38px); gap: 14px; margin: 52px auto 46px; }
   .overview-card { padding: 22px 18px; border-radius: 9px; }

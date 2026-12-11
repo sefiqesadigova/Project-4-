@@ -1,0 +1,1059 @@
+(() => {
+  "use strict";
+
+  const SKILLS = [
+    { name: "Machine Learning", icon: "✧" },
+    { name: "Circuit Design & Electronics", icon: "⌁" },
+    { name: "C Programming", icon: "C" },
+    { name: "Digital Logic & Hardware", icon: "◇" },
+    { name: "Robotics & Embedded Systems", icon: "⌘" },
+    { name: "Problem Solving & Engineering", icon: "✦" }
+  ];
+
+  function initAmbientCanvas() {
+    const canvas = document.getElementById("ambient-canvas");
+    const context = canvas && canvas.getContext("2d");
+    if (!canvas || !context) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const triangles = Array.from({ length: 14 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: 28 + Math.random() * 92,
+      speed: .00008 + Math.random() * .00012,
+      phase: Math.random() * Math.PI * 2,
+      angle: Math.random() * Math.PI
+    }));
+    const dice = Array.from({ length: 8 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: 10 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      speed: .00012 + Math.random() * .00012
+    }));
+    const circuits = Array.from({ length: 12 }, (_, index) => ({
+      x: (index + Math.random()) / 12,
+      y: Math.random(),
+      width: 35 + Math.random() * 130,
+      direction: Math.random() > .5 ? 1 : -1,
+      phase: Math.random() * Math.PI * 2
+    }));
+    const edges = [];
+    for (let first = 0; first < 8; first++) {
+      for (let second = first + 1; second < 8; second++) {
+        let differences = 0;
+        for (let bit = 0; bit < 3; bit++) {
+          if (((first >> bit) & 1) !== ((second >> bit) & 1)) differences++;
+        }
+        if (differences === 1) edges.push([first, second]);
+      }
+    }
+
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    let frameId = 0;
+    let pointerX = .5;
+    let pointerY = .5;
+    let targetPointerX = .5;
+    let targetPointerY = .5;
+    let lastTimestamp = 0;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      draw(performance.now());
+      window.cancelAnimationFrame(frameId);
+      if (!reduceMotion.matches && document.visibilityState === "visible") {
+        frameId = window.requestAnimationFrame(animate);
+      }
+    }
+
+    function project(vertex, rotation, centerX, centerY, size) {
+      const [x, y, z] = vertex;
+      const cosX = Math.cos(rotation.x);
+      const sinX = Math.sin(rotation.x);
+      const y1 = y * cosX - z * sinX;
+      const z1 = y * sinX + z * cosX;
+      const cosY = Math.cos(rotation.y);
+      const sinY = Math.sin(rotation.y);
+      const x2 = x * cosY + z1 * sinY;
+      const z2 = -x * sinY + z1 * cosY;
+      const cosZ = Math.cos(rotation.z);
+      const sinZ = Math.sin(rotation.z);
+      const x3 = x2 * cosZ - y1 * sinZ;
+      const y3 = x2 * sinZ + y1 * cosZ;
+      const perspective = 3.2 / (3.2 + z2 * .42);
+      return { x: centerX + x3 * size * perspective, y: centerY + y3 * size * perspective };
+    }
+
+    function draw(timestamp) {
+      if (!width || !height) return;
+      const time = reduceMotion.matches ? 0 : timestamp;
+      const delta = lastTimestamp ? Math.min(timestamp - lastTimestamp, 40) : 16;
+      lastTimestamp = timestamp;
+      if (!reduceMotion.matches) {
+        pointerX += (targetPointerX - pointerX) * .035;
+        pointerY += (targetPointerY - pointerY) * .035;
+      }
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      context.clearRect(0, 0, width, height);
+
+      const backdrop = context.createLinearGradient(0, 0, width * .7, height);
+      backdrop.addColorStop(0, "#050811");
+      backdrop.addColorStop(.52, "#07101d");
+      backdrop.addColorStop(1, "#050811");
+      context.fillStyle = backdrop;
+      context.fillRect(0, 0, width, height);
+      const glowX = width * (.5 + (pointerX - .5) * .1);
+      const glowY = height * (.45 + (pointerY - .5) * .1);
+      const glow = context.createRadialGradient(glowX, glowY, 8, glowX, glowY, Math.max(width, height) * .65);
+      glow.addColorStop(0, "rgba(16, 71, 151, .12)");
+      glow.addColorStop(1, "rgba(5, 8, 17, 0)");
+      context.fillStyle = glow;
+      context.fillRect(0, 0, width, height);
+
+      triangles.forEach((shape, index) => {
+        if (!reduceMotion.matches) shape.phase += delta * shape.speed;
+        const drift = Math.sin(shape.phase) * 28;
+        const x = shape.x * width + (pointerX - .5) * shape.size * .18;
+        const y = shape.y * height + drift + (pointerY - .5) * shape.size * .12;
+        const size = shape.size;
+        context.save();
+        context.translate(x, y);
+        context.rotate(shape.angle + Math.sin(shape.phase * .55) * .08);
+        context.beginPath();
+        context.moveTo(0, -size);
+        context.lineTo(size * .72, size * .5);
+        context.lineTo(-size * .72, size * .5);
+        context.closePath();
+        context.fillStyle = index % 2 ? "rgba(29,78,216,.055)" : "rgba(56,189,248,.035)";
+        context.fill();
+        context.strokeStyle = "rgba(56,189,248,.11)";
+        context.lineWidth = 1;
+        context.stroke();
+        context.restore();
+      });
+
+      circuits.forEach((line, index) => {
+        const pulse = reduceMotion.matches ? 0 : Math.sin(time * .00035 + line.phase) * 5;
+        const startX = line.x * width;
+        const startY = line.y * height + (pointerY - .5) * 8;
+        const bendX = startX + line.direction * (line.width * .42 + pulse);
+        const endX = startX + line.direction * (line.width + pulse);
+        const endY = startY + 18 + Math.sin(line.phase) * 5;
+        context.beginPath();
+        context.moveTo(startX, startY);
+        context.lineTo(bendX, startY);
+        context.lineTo(bendX, endY);
+        context.lineTo(endX, endY);
+        context.strokeStyle = index % 3 ? "rgba(56,189,248,.08)" : "rgba(59,130,246,.11)";
+        context.lineWidth = 1;
+        context.stroke();
+        context.beginPath();
+        context.arc(endX, endY, 2, 0, Math.PI * 2);
+        context.fillStyle = "rgba(56,189,248,.22)";
+        context.fill();
+      });
+
+      dice.forEach((particle, index) => {
+        if (!reduceMotion.matches) particle.phase += delta * particle.speed;
+        const centerX = particle.x * width + (pointerX - .5) * 18;
+        const centerY = particle.y * height + Math.sin(particle.phase) * 12 + (pointerY - .5) * 15;
+        const rotation = {
+          x: particle.phase * .75,
+          y: particle.phase * .58 + index,
+          z: particle.phase * .34
+        };
+        const vertices = Array.from({ length: 8 }, (_, vertex) => project(
+          [vertex & 1 ? 1 : -1, vertex & 2 ? 1 : -1, vertex & 4 ? 1 : -1],
+          rotation,
+          centerX,
+          centerY,
+          particle.size
+        ));
+        context.beginPath();
+        edges.forEach(([from, to]) => {
+          context.moveTo(vertices[from].x, vertices[from].y);
+          context.lineTo(vertices[to].x, vertices[to].y);
+        });
+        context.strokeStyle = "rgba(142,205,255,.21)";
+        context.lineWidth = 1;
+        context.stroke();
+        context.beginPath();
+        context.arc(centerX, centerY, 1.5, 0, Math.PI * 2);
+        context.fillStyle = "rgba(243,240,230,.38)";
+        context.fill();
+      });
+
+    }
+
+    function animate(timestamp) {
+      draw(timestamp);
+      if (!reduceMotion.matches && document.visibilityState === "visible") {
+        frameId = window.requestAnimationFrame(animate);
+      }
+    }
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("pointermove", event => {
+      targetPointerX = event.clientX / Math.max(width, 1);
+      targetPointerY = event.clientY / Math.max(height, 1);
+    }, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        window.cancelAnimationFrame(frameId);
+      } else {
+        lastTimestamp = 0;
+        window.cancelAnimationFrame(frameId);
+        frameId = window.requestAnimationFrame(animate);
+      }
+    });
+    if (typeof reduceMotion.addEventListener === "function") {
+      reduceMotion.addEventListener("change", () => {
+        window.cancelAnimationFrame(frameId);
+        if (reduceMotion.matches) draw(performance.now());
+        else frameId = window.requestAnimationFrame(animate);
+      });
+    } else if (typeof reduceMotion.addListener === "function") {
+      reduceMotion.addListener(() => {
+        window.cancelAnimationFrame(frameId);
+        if (reduceMotion.matches) draw(performance.now());
+        else frameId = window.requestAnimationFrame(animate);
+      });
+    }
+
+    resize();
+  }
+
+  function initNardCursor() {
+    const cursor = document.querySelector(".nard-cursor");
+    if (!cursor || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+    document.documentElement.classList.add("has-custom-cursor");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frameId = 0;
+    let hasPosition = false;
+
+    function animate() {
+      const easing = reduceMotion.matches ? 1 : .24;
+      currentX += (targetX - currentX) * easing;
+      currentY += (targetY - currentY) * easing;
+      cursor.style.left = `${currentX}px`;
+      cursor.style.top = `${currentY}px`;
+      if (Math.abs(targetX - currentX) > .2 || Math.abs(targetY - currentY) > .2) {
+        frameId = window.requestAnimationFrame(animate);
+      } else {
+        frameId = 0;
+      }
+    }
+
+    function schedulePointer(event) {
+      targetX = event.clientX;
+      targetY = event.clientY;
+      if (!hasPosition) {
+        currentX = targetX;
+        currentY = targetY;
+        hasPosition = true;
+      }
+      cursor.classList.add("is-visible");
+      if (!frameId) frameId = window.requestAnimationFrame(animate);
+    }
+
+    function updateHover(target) {
+      const element = target instanceof Element ? target : null;
+      cursor.classList.toggle("is-hovering", Boolean(element && element.closest("a, button:not(:disabled), .point, .bar-half, [role='button']")));
+    }
+
+    document.addEventListener("pointermove", schedulePointer, { passive: true });
+    document.addEventListener("pointerover", event => updateHover(event.target), { passive: true });
+    document.addEventListener("pointerout", event => {
+      if (event.relatedTarget instanceof Element) updateHover(event.relatedTarget);
+      else {
+        cursor.classList.remove("is-visible", "is-hovering");
+        hasPosition = false;
+      }
+    }, { passive: true });
+    document.addEventListener("pointerdown", () => cursor.classList.add("is-pressed"), { passive: true });
+    document.addEventListener("pointerup", () => cursor.classList.remove("is-pressed"), { passive: true });
+    window.addEventListener("blur", () => cursor.classList.remove("is-visible", "is-hovering", "is-pressed"));
+  }
+
+  function initScrollReveals() {
+    const revealItems = document.querySelectorAll("[data-reveal]");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      revealItems.forEach(item => item.classList.add("is-revealed"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-revealed");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: .18, rootMargin: "0px 0px -5% 0px" });
+    revealItems.forEach(item => observer.observe(item));
+  }
+
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.add("has-js");
+    initAmbientCanvas();
+    initNardCursor();
+    initScrollReveals();
+  }
+
+  const cloneState = state => ({
+    points: state.points.slice(),
+    bar: state.bar.slice(),
+    off: state.off.slice()
+  });
+
+  function initialState() {
+    const points = Array(24).fill(0);
+    points[23] = 2;
+    points[12] = 5;
+    points[7] = 3;
+    points[5] = 5;
+    points[0] = -2;
+    points[11] = -5;
+    points[16] = -3;
+    points[18] = -5;
+    return { points, bar: [0, 0], off: [0, 0] };
+  }
+
+  function playerIndex(player) {
+    return player === 1 ? 0 : 1;
+  }
+
+  function canBearOff(state, player) {
+    if (state.bar[playerIndex(player)] > 0) return false;
+    return state.points.every((count, point) => {
+      if (Math.sign(count) !== player || count === 0) return true;
+      return player === 1 ? point <= 5 : point >= 18;
+    });
+  }
+
+  function canLand(state, destination, player) {
+    return destination < 0 || destination > 23 ||
+      Math.sign(state.points[destination]) !== -player ||
+      Math.abs(state.points[destination]) < 2;
+  }
+
+  function movesForDie(state, player, die) {
+    const moves = [];
+    const barIndex = playerIndex(player);
+    const direction = player === 1 ? -1 : 1;
+
+    if (state.bar[barIndex] > 0) {
+      const destination = player === 1 ? 24 - die : die - 1;
+      if (canLand(state, destination, player)) {
+        moves.push({ from: "bar", to: destination, die });
+      }
+      return moves;
+    }
+
+    for (let point = 0; point < 24; point++) {
+      if (Math.sign(state.points[point]) !== player) continue;
+      const destination = point + direction * die;
+      if (destination >= 0 && destination <= 23) {
+        if (canLand(state, destination, player)) moves.push({ from: point, to: destination, die });
+        continue;
+      }
+      if (!canBearOff(state, player)) continue;
+      const exact = player === 1 ? die === point + 1 : die === 24 - point;
+      const overshootAllowed = player === 1
+        ? die > point + 1 && !state.points.slice(point + 1, 6).some(count => count > 0)
+        : die > 24 - point && !state.points.slice(18, point).some(count => count < 0);
+      if (exact || overshootAllowed) moves.push({ from: point, to: "off", die });
+    }
+    return moves;
+  }
+
+  function applyMove(state, move, player) {
+    const next = cloneState(state);
+    const index = playerIndex(player);
+    if (move.from === "bar") {
+      next.bar[index]--;
+    } else {
+      next.points[move.from] -= player;
+    }
+    if (move.to === "off") {
+      next.off[index]++;
+    } else {
+      if (Math.abs(next.points[move.to]) === 1 && Math.sign(next.points[move.to]) === -player) {
+        next.points[move.to] = 0;
+        next.bar[playerIndex(-player)]++;
+      }
+      next.points[move.to] += player;
+    }
+    return next;
+  }
+
+  function enumerateSequences(state, player, dice) {
+    if (!dice.length) return [[]];
+    const results = [];
+    const seen = new Set();
+    for (let i = 0; i < dice.length; i++) {
+      const die = dice[i];
+      const remaining = dice.slice(0, i).concat(dice.slice(i + 1));
+      const moves = movesForDie(state, player, die);
+      if (!moves.length) continue;
+      for (const move of moves) {
+        const next = applyMove(state, move, player);
+        const tails = enumerateSequences(next, player, remaining);
+        for (const tail of tails) {
+          const sequence = [move].concat(tail);
+          const signature = sequence.map(item => `${item.from}-${item.to}-${item.die}`).join("|");
+          if (!seen.has(signature)) {
+            seen.add(signature);
+            results.push(sequence);
+          }
+        }
+      }
+    }
+    return results.length ? results : [[]];
+  }
+
+  function legalSequences(state, player, dice) {
+    if (!dice.length) return [[]];
+    const sequences = enumerateSequences(state, player, dice);
+    const longest = Math.max(...sequences.map(sequence => sequence.length));
+    let filtered = sequences.filter(sequence => sequence.length === longest);
+    if (dice.length === 2 && dice[0] !== dice[1] && longest === 1) {
+      const highDieUsed = filtered.some(sequence => sequence[0].die === Math.max(...dice));
+      if (highDieUsed) filtered = filtered.filter(sequence => sequence[0].die === Math.max(...dice));
+    }
+    return filtered;
+  }
+
+  function validMovesFrom(state, player, dice, from) {
+    const options = legalSequences(state, player, dice);
+    const choices = [];
+    const keys = new Set();
+    for (const sequence of options) {
+      if (!sequence.length || sequence[0].from !== from) continue;
+      const move = sequence[0];
+      const key = `${move.from}-${move.to}-${move.die}`;
+      if (!keys.has(key)) {
+        keys.add(key);
+        choices.push(move);
+      }
+    }
+    return choices;
+  }
+
+  function removeDie(dice, die) {
+    const index = dice.indexOf(die);
+    return index < 0 ? dice.slice() : dice.slice(0, index).concat(dice.slice(index + 1));
+  }
+
+  const engine = { initialState, movesForDie, applyMove, legalSequences, validMovesFrom, canBearOff };
+  if (typeof window !== "undefined") window.BackgammonEngine = engine;
+  if (typeof module !== "undefined" && module.exports) module.exports = engine;
+  if (typeof document === "undefined") return;
+
+  const board = document.getElementById("backgammon-board");
+  if (!board) return;
+
+  const game = {
+    state: initialState(),
+    player: 1,
+    dice: [],
+    displayDice: [],
+    selected: null,
+    legal: [],
+    moveCount: 0,
+    rolling: false,
+    gameOver: false,
+    unlocked: new Set(),
+    unlockAll: false,
+    turnToken: 0
+  };
+  let audioContext;
+  const $ = id => document.getElementById(id);
+  const boardOrder = [
+    ...Array.from({ length: 12 }, (_, i) => 12 + i),
+    ...Array.from({ length: 12 }, (_, i) => 11 - i)
+  ];
+
+  function pointPosition(point) {
+    if (point >= 12) return { row: 1, col: point <= 17 ? point - 11 : point - 10 };
+    const reversed = 11 - point;
+    return { row: 2, col: reversed <= 5 ? reversed + 1 : reversed + 2 };
+  }
+
+  function makePoint(point) {
+    const { row, col } = pointPosition(point);
+    const element = document.createElement("button");
+    element.type = "button";
+    element.className = `point ${row === 1 ? "top" : "bottom"}`;
+    element.dataset.point = String(point);
+    element.style.gridRow = String(row);
+    element.style.gridColumn = String(col);
+    element.setAttribute("aria-label", `Point ${point + 1}`);
+    element.addEventListener("click", () => handlePointClick(point));
+    return element;
+  }
+
+  function createBoard() {
+    board.replaceChildren();
+    for (const point of boardOrder) board.appendChild(makePoint(point));
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.innerHTML = '<div class="bar-half top-half" data-bar="ai"><span class="bar-count"></span><span class="bar-title">BAR</span></div><div class="bar-half bottom-half" data-bar="player"><span class="bar-title">BAR</span><span class="bar-count"></span></div>';
+    bar.querySelector('[data-bar="player"]').addEventListener("click", () => handlePointClick("bar"));
+    board.appendChild(bar);
+    render();
+  }
+
+  function pipMarkup(value) {
+    const positions = {
+      1: [[2, 2]],
+      2: [[1, 1], [3, 3]],
+      3: [[1, 1], [2, 2], [3, 3]],
+      4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+      5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+      6: [[1, 1], [2, 1], [3, 1], [1, 3], [2, 3], [3, 3]]
+    };
+    return `<span class="die-pips" aria-hidden="true">${positions[value].map(([row, column]) => `<i class="pip" style="grid-area:${row}/${column}"></i>`).join("")}</span>`;
+  }
+
+  function renderDice() {
+    const diceArea = $("dice-area");
+    const faces = game.displayDice;
+    const faceMarkup = faces.map((face, index) => {
+      const stateClasses = [game.rolling ? "is-rolling" : "", face.used ? "is-used" : ""].filter(Boolean).join(" ");
+      return `<span class="die ${stateClasses}" aria-label="Die ${index + 1}: ${face.value}${face.used ? ", used" : ""}">${pipMarkup(face.value)}</span>`;
+    }).join("");
+    const isDouble = faces.length === 2 && faces[0].value === faces[1].value;
+    const bonusMarkup = isDouble && !game.rolling
+      ? `<span class="die-bonus" aria-live="polite">DOUBLE · ${game.dice.length}/4 MOVES</span>`
+      : "";
+    diceArea.innerHTML = faceMarkup + bonusMarkup;
+  }
+
+  function checkerMarkup(player, count) {
+    const visible = Math.min(count, 5);
+    let markup = `<div class="checker-stack" aria-hidden="true">`;
+    for (let i = 0; i < visible; i++) markup += `<span class="checker ${player === 1 ? "player" : "ai"}"></span>`;
+    markup += "</div>";
+    if (count > visible) markup += `<span class="checker-count">${count}</span>`;
+    return markup;
+  }
+
+  function render() {
+    for (const element of board.querySelectorAll(".point")) {
+      const point = Number(element.dataset.point);
+      const count = game.state.points[point];
+      const owner = Math.sign(count);
+      element.classList.toggle("selected-point", game.selected === point);
+      element.classList.toggle("legal-point", game.legal.some(move => move.to === point));
+      element.innerHTML = `<span class="point-label">${point + 1}</span>${count ? checkerMarkup(owner, Math.abs(count)) : ""}`;
+    }
+    const playerBar = board.querySelector('[data-bar="player"]');
+    const aiBar = board.querySelector('[data-bar="ai"]');
+    playerBar.classList.toggle("legal-bar", game.legal.some(move => move.from === "bar"));
+    playerBar.querySelector(".bar-count").textContent = game.state.bar[0] ? String(game.state.bar[0]) : "";
+    aiBar.querySelector(".bar-count").textContent = game.state.bar[1] ? String(game.state.bar[1]) : "";
+    $("player-off-count").textContent = String(game.state.off[0]);
+    $("ai-off-count").textContent = String(game.state.off[1]);
+    const canPlayerBearOff = game.player === 1 && game.legal.some(move => move.to === "off") && !game.rolling && !game.gameOver;
+    $("bear-off-button").disabled = !canPlayerBearOff;
+    $("bear-off-button").classList.toggle("is-available", canPlayerBearOff);
+    playerBar.querySelectorAll(".checker").forEach(element => element.remove());
+    aiBar.querySelectorAll(".checker").forEach(element => element.remove());
+    for (let i = 0; i < Math.min(game.state.bar[0], 3); i++) playerBar.insertAdjacentHTML("afterbegin", '<span class="checker player"></span>');
+    for (let i = 0; i < Math.min(game.state.bar[1], 3); i++) aiBar.insertAdjacentHTML("afterbegin", '<span class="checker ai"></span>');
+    const yourTurn = game.player === 1;
+    $("turn-label").textContent = game.gameOver ? "Game complete" : yourTurn ? "Your turn" : "Computer's turn";
+    $("turn-label").parentElement.classList.toggle("ai-turn", !yourTurn && !game.gameOver);
+    $("roll-button").disabled = game.rolling || game.gameOver || !yourTurn || game.dice.length > 0;
+    renderDice();
+    updateSkills();
+  }
+
+  function checkerAnchor(position, player) {
+    if (position === "bar") {
+      return board.querySelector(`[data-bar="${player === 1 ? "player" : "ai"}"]`);
+    }
+    if (position === "off") {
+      return $(player === 1 ? "player-off-count" : "ai-off-count");
+    }
+    return board.querySelector(`[data-point="${position}"]`);
+  }
+
+  function animateChecker(from, to, player) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!board.getBoundingClientRect().width) return;
+    const source = checkerAnchor(from, player);
+    const target = checkerAnchor(to, player);
+    if (!source || !target) return;
+    const sourceRect = source.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const startX = sourceRect.left + sourceRect.width / 2;
+    const startY = sourceRect.top + sourceRect.height / 2;
+    const endX = targetRect.left + targetRect.width / 2;
+    const endY = targetRect.top + targetRect.height / 2;
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const flight = document.createElement("span");
+    flight.className = `checker ${player === 1 ? "player" : "ai"} checker-flight`;
+    flight.style.transform = `translate3d(${startX}px,${startY}px,0) translate(-50%,-50%)`;
+    document.body.appendChild(flight);
+    const startTime = performance.now();
+    const duration = 500;
+    const arcHeight = 42 + Math.min(42, Math.abs(dx) * .06);
+
+    function animateFrame(now) {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const arc = Math.sin(progress * Math.PI) * arcHeight;
+      const scale = 1 + Math.sin(progress * Math.PI) * .16;
+      const x = startX + dx * eased;
+      const y = startY + dy * eased - arc;
+      flight.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${scale})`;
+      if (progress < 1) {
+        window.requestAnimationFrame(animateFrame);
+      } else {
+        flight.remove();
+      }
+    }
+
+    window.requestAnimationFrame(animateFrame);
+    if (to !== "off") {
+      window.setTimeout(() => {
+        const stack = target.querySelector(".checker-stack");
+        const arriving = stack && Array.from(stack.querySelectorAll(".checker")).reverse()
+          .find(checker => checker.classList.contains(player === 1 ? "player" : "ai"));
+        if (!arriving) return;
+        arriving.classList.add("is-arriving");
+        window.setTimeout(() => arriving.classList.remove("is-arriving"), duration);
+      }, 0);
+    }
+    target.classList.add("just-landed");
+    window.setTimeout(() => target.classList.remove("just-landed"), 520);
+  }
+
+  function consumeDisplayDie(value) {
+    const face = game.displayDice.find(candidate => candidate.value === value && !candidate.used);
+    if (face) face.used = true;
+  }
+
+  function setMessage(message) {
+    $("game-message").textContent = message;
+  }
+
+  function unlockSkill(index) {
+    if (game.unlocked.has(index)) return;
+    game.unlocked.add(index);
+    updateSkills();
+    playUnlockSound();
+    showToast(SKILLS[index].name);
+  }
+
+  function playUnlockSound() {
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextType) return;
+    if (!audioContext) audioContext = new AudioContextType();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const oscillator = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(740, now);
+    oscillator.frequency.exponentialRampToValueAtTime(1100, now + 0.12);
+    volume.gain.setValueAtTime(0.0001, now);
+    volume.gain.exponentialRampToValueAtTime(0.055, now + 0.025);
+    volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    oscillator.connect(volume);
+    volume.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.25);
+  }
+
+  function updateSkills() {
+    const list = $("skill-list");
+    if (!list) return;
+    list.innerHTML = SKILLS.map((skill, index) => {
+      const unlocked = game.unlockAll || game.unlocked.has(index);
+      return `<div class="skill-card${unlocked ? " is-unlocked" : ""}"><span class="skill-icon">${skill.icon}</span><span>${skill.name}</span></div>`;
+    }).join("");
+    const count = game.unlockAll ? SKILLS.length : game.unlocked.size;
+    $("skill-count").textContent = `${count} / ${SKILLS.length}`;
+    $("skill-progress").style.width = `${count / SKILLS.length * 100}%`;
+    $("unlock-all-button").setAttribute("aria-pressed", String(game.unlockAll));
+    $("unlock-all-button").innerHTML = game.unlockAll ? 'All skills revealed <span aria-hidden="true">✓</span>' : 'Unlock all skills <span aria-hidden="true">✦</span>';
+  }
+
+  function showToast(skillName) {
+    const region = $("toast-region");
+    const toast = document.createElement("div");
+    toast.className = "skill-toast";
+    toast.innerHTML = `<span class="toast-star" aria-hidden="true">✦</span><span><span class="toast-label">SKILL UNLOCKED</span><span class="toast-name">${skillName}</span></span>`;
+    region.appendChild(toast);
+    window.setTimeout(() => {
+      toast.style.animation = "toast-out .25s ease forwards";
+      window.setTimeout(() => toast.remove(), 260);
+    }, 3000);
+  }
+
+  function currentSequences() {
+    return legalSequences(game.state, game.player, game.dice);
+  }
+
+  function finishTurnIfNeeded() {
+    if (game.state.off[0] === 15) {
+      game.gameOver = true;
+      game.dice = [];
+      game.displayDice = [];
+      unlockSkill(5);
+      setMessage("You won! A brilliant finish — start a new game for another round.");
+      return true;
+    }
+    if (game.state.off[1] === 15) {
+      game.gameOver = true;
+      game.dice = [];
+      game.displayDice = [];
+      setMessage("The computer wins this round. Start a new game and try again!");
+      return true;
+    }
+    if (!game.dice.length) {
+      endTurn();
+      return true;
+    }
+    return false;
+  }
+
+  function endTurn() {
+    game.selected = null;
+    game.legal = [];
+    game.dice = [];
+    game.displayDice = [];
+    if (game.player === 1) {
+      game.player = -1;
+      render();
+      window.setTimeout(playAiTurn, 700);
+    } else {
+      game.player = 1;
+      setMessage("Your turn. Roll the dice.");
+      render();
+    }
+  }
+
+  function handlePointClick(from) {
+    if (game.player !== 1 || game.rolling || game.gameOver || !game.dice.length) return;
+    if (from === "bar" && game.state.bar[0] > 0) {
+      const moves = validMovesFrom(game.state, game.player, game.dice, "bar");
+      if (moves.length) {
+        game.selected = "bar";
+        game.legal = moves;
+        setMessage("Enter from the bar first — choose a highlighted point.");
+        render();
+      }
+      return;
+    }
+    if (game.selected !== null && game.legal.some(move => move.to === from)) {
+      performMove(game.legal.find(move => move.to === from));
+      return;
+    }
+    if (game.selected === from) {
+      game.selected = null;
+      game.legal = [];
+      setMessage("Select one of your checkers to see its legal moves.");
+      render();
+      return;
+    }
+    const count = typeof from === "number" ? game.state.points[from] : 0;
+    if (count > 0) {
+      const moves = validMovesFrom(game.state, game.player, game.dice, from);
+      if (moves.length) {
+        game.selected = from;
+        game.legal = moves;
+        setMessage(moves.some(move => move.to === "off") ? "Choose a highlighted point or bear off." : "Choose a highlighted destination.");
+      } else {
+        game.selected = null;
+        game.legal = [];
+        setMessage("That checker has no legal move with the remaining dice.");
+      }
+      render();
+    }
+  }
+
+  function performMove(move) {
+    const beforeBar = game.state.bar[1];
+    const hitsBlot = typeof move.to === "number" &&
+      Math.abs(game.state.points[move.to]) === 1 &&
+      Math.sign(game.state.points[move.to]) === -1;
+    animateChecker(move.from, move.to, 1);
+    if (hitsBlot) animateChecker(move.to, "bar", -1);
+    game.state = applyMove(game.state, move, 1);
+    consumeDisplayDie(move.die);
+    game.dice = removeDie(game.dice, move.die);
+    game.moveCount++;
+    unlockSkill(1);
+    if (game.state.bar[1] > beforeBar) {
+      unlockSkill(3);
+      setMessage("Hit! The computer's checker goes to the bar.");
+    } else if (move.to === "off") {
+      unlockSkill(4);
+      setMessage("Checker borne off — nice work!");
+    } else if (move.to <= 5) {
+      unlockSkill(3);
+      setMessage("Advancing your checkers toward home.");
+    } else {
+      setMessage("Good move. Keep going!");
+    }
+    if (game.moveCount >= 3 || (game.dice.length > 0 && game.dice[0] === game.dice[1])) unlockSkill(2);
+    game.selected = null;
+    game.legal = [];
+    const completed = finishTurnIfNeeded();
+    if (!completed) {
+      const sequences = currentSequences();
+      if (sequences.every(sequence => !sequence.length)) {
+        game.dice = [];
+        setMessage("No more legal moves — passing the remaining dice.");
+        endTurn();
+      }
+    }
+    render();
+  }
+
+  function rollDice() {
+    if (game.rolling || game.gameOver || game.player !== 1 || game.dice.length) return;
+    game.rolling = true;
+    const token = game.turnToken;
+    unlockSkill(0);
+    const button = $("roll-button");
+    button.disabled = true;
+    setMessage("Rolling...");
+    game.displayDice = [
+      { value: 1 + Math.floor(Math.random() * 6), used: false },
+      { value: 1 + Math.floor(Math.random() * 6), used: false }
+    ];
+    renderDice();
+    let frame = 0;
+    const animation = window.setInterval(() => {
+      if (token !== game.turnToken) {
+        window.clearInterval(animation);
+        return;
+      }
+      game.displayDice = [
+        { value: 1 + Math.floor(Math.random() * 6), used: false },
+        { value: 1 + Math.floor(Math.random() * 6), used: false }
+      ];
+      renderDice();
+      frame++;
+      if (frame >= 7) {
+        window.clearInterval(animation);
+        const first = 1 + Math.floor(Math.random() * 6);
+        const second = 1 + Math.floor(Math.random() * 6);
+        game.dice = first === second ? [first, first, first, first] : [first, second];
+        game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
+        if (first === second) unlockSkill(2);
+        game.rolling = false;
+        setMessage(first === second ? `Double ${first}s! You have four moves.` : "Select one of your checkers to see its legal moves.");
+        render();
+        const sequences = currentSequences();
+        if (sequences.every(sequence => !sequence.length)) {
+          setMessage("No legal moves — passing your turn.");
+          window.setTimeout(() => {
+            if (token === game.turnToken && game.player === 1 && !game.gameOver) endTurn();
+          }, 850);
+        }
+      }
+    }, 70);
+  }
+
+  function playAiTurn() {
+    if (game.gameOver || game.player !== -1) return;
+    const first = 1 + Math.floor(Math.random() * 6);
+    const second = 1 + Math.floor(Math.random() * 6);
+    game.dice = first === second ? [first, first, first, first] : [first, second];
+    game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
+    game.rolling = true;
+    const token = game.turnToken;
+    setMessage("Computer is rolling...");
+    render();
+    const playNextMove = () => {
+      if (token !== game.turnToken || game.gameOver || game.player !== -1) return;
+      const sequences = legalSequences(game.state, -1, game.dice);
+      const moves = sequences.filter(sequence => sequence.length).map(sequence => sequence[0]);
+      if (!moves.length) {
+        endTurn();
+        return;
+      }
+      const move = moves[Math.floor(Math.random() * moves.length)];
+      const hitsBlot = typeof move.to === "number" &&
+        Math.abs(game.state.points[move.to]) === 1 &&
+        Math.sign(game.state.points[move.to]) === 1;
+      animateChecker(move.from, move.to, -1);
+      if (hitsBlot) animateChecker(move.to, "bar", 1);
+      game.state = applyMove(game.state, move, -1);
+      consumeDisplayDie(move.die);
+      game.dice = removeDie(game.dice, move.die);
+      render();
+      if (game.state.off[1] === 15) {
+        game.gameOver = true;
+        game.dice = [];
+        game.displayDice = [];
+        setMessage("The computer wins this round. Start a new game and try again!");
+        render();
+      } else if (!game.dice.length) {
+        endTurn();
+      } else {
+        window.setTimeout(playNextMove, 480);
+      }
+    };
+    window.setTimeout(() => {
+      if (token !== game.turnToken || game.gameOver || game.player !== -1) return;
+      game.rolling = false;
+      render();
+      playNextMove();
+    }, 850);
+  }
+
+  $("roll-button").addEventListener("click", rollDice);
+  $("bear-off-button").addEventListener("click", () => {
+    const move = game.legal.find(option => option.to === "off");
+    if (move) performMove(move);
+  });
+  $("new-game-button").addEventListener("click", () => {
+    game.turnToken++;
+    game.state = initialState();
+    game.player = 1;
+    game.dice = [];
+    game.displayDice = [];
+    game.selected = null;
+    game.legal = [];
+    game.moveCount = 0;
+    game.rolling = false;
+    game.gameOver = false;
+    game.unlocked.clear();
+    game.unlockAll = false;
+    setMessage("New game ready. Roll the dice to start your turn.");
+    render();
+  });
+  $("unlock-all-button").addEventListener("click", event => {
+    game.unlockAll = !game.unlockAll;
+    event.currentTarget.setAttribute("aria-pressed", String(game.unlockAll));
+    if (game.unlockAll) showToast("All skills revealed");
+    updateSkills();
+  });
+  document.querySelector(".menu-toggle").addEventListener("click", event => {
+    const button = event.currentTarget;
+    const nav = $("primary-nav");
+    const isOpen = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!isOpen));
+    button.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
+    nav.classList.toggle("is-open", !isOpen);
+  });
+  let activeView = document.querySelector(".view-panel.is-active");
+  let leavingView = null;
+  let viewSwitchTimer = null;
+  let viewSwitchToken = 0;
+
+  function showView(name, updateHistory) {
+    const nextView = document.querySelector(`[data-view="${name}"]`);
+    if (!nextView) return;
+    if (updateHistory && window.location.hash !== `#${name}`) {
+      window.history.pushState(null, "", `#${name}`);
+    }
+    window.scrollTo(0, 0);
+    if (activeView === nextView) {
+      if (name === "home") nextView.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    viewSwitchToken++;
+    const token = viewSwitchToken;
+    window.clearTimeout(viewSwitchTimer);
+    if (leavingView) {
+      leavingView.hidden = true;
+      leavingView.classList.remove("is-leaving");
+      leavingView = null;
+    }
+
+    const previousView = activeView;
+    activeView = nextView;
+    if (previousView) {
+      previousView.classList.remove("is-active");
+      previousView.classList.add("is-leaving");
+      leavingView = previousView;
+    }
+    nextView.hidden = false;
+    nextView.scrollTop = 0;
+    nextView.classList.remove("is-leaving");
+    nextView.classList.add("is-active");
+    nextView.setAttribute("aria-hidden", "false");
+    if (previousView) previousView.setAttribute("aria-hidden", "true");
+
+    document.querySelectorAll("#primary-nav a[href^='#']").forEach(link => {
+      if (link.hash === `#${name}`) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    viewSwitchTimer = window.setTimeout(() => {
+      if (token !== viewSwitchToken || !previousView) return;
+      previousView.hidden = true;
+      previousView.classList.remove("is-leaving");
+      leavingView = null;
+    }, 190);
+  }
+
+  document.querySelectorAll("a[href='#home'], a[href='#about'], a[href='#projects']").forEach(link => {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      showView(link.hash.slice(1), true);
+      $("primary-nav").classList.remove("is-open");
+      document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
+    });
+  });
+  document.querySelector(".scroll-cue").addEventListener("click", event => {
+    event.preventDefault();
+    const home = $("home");
+    const target = $("home-overview");
+    const targetTop = target.getBoundingClientRect().top - home.getBoundingClientRect().top + home.scrollTop;
+    home.scrollTo({
+      top: targetTop,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    });
+    window.scrollTo(0, 0);
+  });
+  document.querySelectorAll("[data-project-target]").forEach(link => {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      const target = document.getElementById(link.dataset.projectTarget);
+      if (!target) return;
+      showView("projects", true);
+      $("primary-nav").classList.remove("is-open");
+      document.querySelector(".menu-toggle").setAttribute("aria-expanded", "false");
+      window.setTimeout(() => {
+        const projectsView = $("projects");
+        if (activeView !== projectsView) return;
+        const targetTop = target.getBoundingClientRect().top - projectsView.getBoundingClientRect().top + projectsView.scrollTop - 28;
+        projectsView.scrollTo({
+          top: Math.max(0, targetTop),
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+        });
+      }, 205);
+    });
+  });
+  window.addEventListener("hashchange", () => showView(window.location.hash.slice(1) || "home", false));
+  $("current-year").textContent = new Date().getFullYear();
+
+  createBoard();
+  const initialView = window.location.hash.slice(1);
+  if (initialView && initialView !== "home") showView(initialView, false);
+  setMessage("Roll the dice to start your turn.");
+  updateSkills();
+})();

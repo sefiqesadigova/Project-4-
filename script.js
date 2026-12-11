@@ -62,7 +62,7 @@
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -235,35 +235,18 @@
     if (!cursor || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     document.documentElement.classList.add("has-custom-cursor");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let targetX = 0;
     let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
     let frameId = 0;
-    let hasPosition = false;
 
     function animate() {
-      const easing = reduceMotion.matches ? 1 : .24;
-      currentX += (targetX - currentX) * easing;
-      currentY += (targetY - currentY) * easing;
-      cursor.style.left = `${currentX}px`;
-      cursor.style.top = `${currentY}px`;
-      if (Math.abs(targetX - currentX) > .2 || Math.abs(targetY - currentY) > .2) {
-        frameId = window.requestAnimationFrame(animate);
-      } else {
-        frameId = 0;
-      }
+      cursor.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate3d(-50%, -50%, 0)`;
+      frameId = 0;
     }
 
     function schedulePointer(event) {
       targetX = event.clientX;
       targetY = event.clientY;
-      if (!hasPosition) {
-        currentX = targetX;
-        currentY = targetY;
-        hasPosition = true;
-      }
       cursor.classList.add("is-visible");
       if (!frameId) frameId = window.requestAnimationFrame(animate);
     }
@@ -279,7 +262,6 @@
       if (event.relatedTarget instanceof Element) updateHover(event.relatedTarget);
       else {
         cursor.classList.remove("is-visible", "is-hovering");
-        hasPosition = false;
       }
     }, { passive: true });
     document.addEventListener("pointerdown", () => cursor.classList.add("is-pressed"), { passive: true });
@@ -690,7 +672,7 @@
     }).join("");
     const count = game.unlockAll ? SKILLS.length : game.unlocked.size;
     $("skill-count").textContent = `${count} / ${SKILLS.length}`;
-    $("skill-progress").style.width = `${count / SKILLS.length * 100}%`;
+    $("skill-progress").style.transform = `scaleX(${count / SKILLS.length})`;
     $("unlock-all-button").setAttribute("aria-pressed", String(game.unlockAll));
     $("unlock-all-button").innerHTML = game.unlockAll ? 'All skills revealed <span aria-hidden="true">✓</span>' : 'Unlock all skills <span aria-hidden="true">✦</span>';
   }

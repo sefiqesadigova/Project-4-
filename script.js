@@ -764,20 +764,28 @@ const NARD_SKILLS = [
     return legalSequences(game.state, game.player, game.dice);
   }
 
+  function finishGame(winner) {
+    game.gameOver = true;
+    game.rolling = false;
+    game.selected = null;
+    game.legal = [];
+    game.dice = [];
+    game.displayDice = [];
+    if (winner === -1) {
+      while (game.unlocked.size < NARD_SKILLS.length) unlockNextSkill();
+      setMessage("You Won! All 15 checkers borne off.");
+    } else {
+      setMessage("Computer Won!");
+    }
+  }
+
   function finishTurnIfNeeded() {
     if (game.state.off[0] === 15) {
-      game.gameOver = true;
-      game.dice = [];
-      game.displayDice = [];
-      unlockNextSkill();
-      setMessage("You won! A brilliant finish — start a new game for another round.");
+      finishGame(-1);
       return true;
     }
     if (game.state.off[1] === 15) {
-      game.gameOver = true;
-      game.dice = [];
-      game.displayDice = [];
-      setMessage("The computer wins this round. Start a new game and try again!");
+      finishGame(1);
       return true;
     }
     if (!game.dice.length) {
@@ -918,22 +926,29 @@ const NARD_SKILLS = [
     const playNextMove = () => {
       if (token !== game.turnToken || game.gameOver || game.player !== 1) return;
       const sequences = legalSequences(game.state, 1, game.dice);
-      const moves = sequences.filter(sequence => sequence.length).map(sequence => sequence[0]);
-      if (!moves.length) {
+      const playableSequences = sequences.filter(sequence => sequence.length);
+      if (!playableSequences.length) {
         endTurn();
         return;
       }
-      const move = moves[Math.floor(Math.random() * moves.length)];
+      const maxBearOffs = Math.max(...playableSequences.map(sequence =>
+        sequence.filter(move => move.to === "off").length
+      ));
+      const prioritizedSequences = maxBearOffs
+        ? playableSequences.filter(sequence =>
+          sequence.filter(move => move.to === "off").length === maxBearOffs
+        )
+        : playableSequences;
+      const immediateBearOffs = prioritizedSequences.filter(sequence => sequence[0].to === "off");
+      const candidates = immediateBearOffs.length ? immediateBearOffs : prioritizedSequences;
+      const move = candidates[Math.floor(Math.random() * candidates.length)][0];
       animateChecker(move.from, move.to, 1);
       game.state = applyMove(game.state, move, 1);
       consumeDisplayDie(move.die);
       game.dice = removeDie(game.dice, move.die);
       render();
       if (game.state.off[1] === 15) {
-        game.gameOver = true;
-        game.dice = [];
-        game.displayDice = [];
-        setMessage("The computer wins this round. Start a new game and try again!");
+        finishGame(1);
         render();
       } else if (!game.dice.length) {
         endTurn();

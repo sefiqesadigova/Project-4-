@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script src="script.js?v=3" defer></script>
 </head>
 <body>
@@ -34,23 +34,56 @@
   <main>
     <section class="hero view-panel is-active" id="home" data-view="home" aria-labelledby="hero-title">
       <div class="hero-landing">
-        <div class="hero-meta mono">
-          <p>Electrical Engineering <i>•</i> Machine Learning <i>•</i> Circuits</p>
-          <p>Ada University Student <i>•</i> Baku, Azerbaijan</p>
-        </div>
-        <div class="hero-stage">
-          <h1 id="hero-title" class="hero-name">SHAFIGA SADIGOVA</h1>
-          <div class="hero-image-wrap">
-            <img class="hero-image" src="shafigasadigova2.PNG" alt="Portrait of Shafiga Sadigova">
+        <div class="hero-editorial">
+          <div class="hero-copy">
+            <p class="hero-kicker mono">— BSEEE STUDENT • ADA UNIVERSITY —</p>
+            <h1 id="hero-title" class="hero-name"><span>Shafiga</span><span>Sadigova</span></h1>
+            <p class="hero-intro">I am Shafiga Sadigova, a B.Sc. Electrical and Electronics Engineering undergraduate at ADA University. I am passionate about understanding how circuits, logic systems, and intelligent technologies work, and I enjoy turning theoretical engineering concepts into practical hardware and software projects.</p>
+            <div class="hero-actions">
+              <a class="button button-solid" href="#projects">Explore My Work <span aria-hidden="true">↗</span></a>
+              <a class="button button-outline" href="Shafiga-Sadigova-Resume.pdf" download>Download Resume <span aria-hidden="true">↗</span></a>
+              <a class="hero-about-link" href="#about">About Me <span aria-hidden="true">→</span></a>
+            </div>
+            <dl class="hero-metadata">
+              <div>
+                <dt class="mono">Degree Program</dt>
+                <dd>B.Sc. Electrical &amp; Electronics Engineering</dd>
+              </div>
+              <div>
+                <dt class="mono">Focus Areas</dt>
+                <dd>Circuits / Logic Design / Machine Learning</dd>
+              </div>
+            </dl>
           </div>
-          <div class="hero-index mono" aria-hidden="true"><span>01</span><span>—</span><span>03</span></div>
-        </div>
-        <div class="hero-bottom">
-          <div class="hero-actions">
-            <a class="button button-outline" href="#about">About Me <span aria-hidden="true">↗</span></a>
-            <a class="button button-solid" href="Shafiga-Sadigova-Resume.pdf" download>Download Resume <span aria-hidden="true">↗</span></a>
+          <div class="hero-visual">
+            <span class="portrait-accent portrait-accent-top mono" aria-hidden="true">EE / 01</span>
+            <span class="portrait-accent portrait-accent-side" aria-hidden="true">✦</span>
+            <div class="portrait-card">
+              <div class="portrait-card-head mono">
+                <span>BSEEE STUDENT</span>
+                <span>ADA UNIVERSITY</span>
+              </div>
+              <div class="hero-portrait-frame">
+                <img class="hero-image" src="shafigasadigova2.PNG" alt="Shafiga Sadigova, Electrical and Electronics Engineering student">
+              </div>
+              <div class="portrait-card-foot">
+                <div>
+                  <span class="portrait-discipline mono">Electrical &amp; Electronics</span>
+                  <span class="portrait-name">Shafiga Sadigova</span>
+                </div>
+                <span class="engineering-badge" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" focusable="false">
+                    <path d="M20 5v8m0 14v8M5 20h8m14 0h8M11 11l5 5m8 8 5 5m0-18-5 5m-8 8-5 5" />
+                    <circle cx="20" cy="20" r="5" />
+                    <circle cx="20" cy="5" r="2" />
+                    <circle cx="35" cy="20" r="2" />
+                    <circle cx="20" cy="35" r="2" />
+                    <circle cx="5" cy="20" r="2" />
+                  </svg>
+                </span>
+              </div>
+            </div>
           </div>
-          <p class="degree mono">B.Sc. Electrical &amp; Electronics Engineering<br><span>ADA University</span></p>
         </div>
         <a class="scroll-cue mono" href="#home-overview"><span></span> Discover more</a>
       </div>

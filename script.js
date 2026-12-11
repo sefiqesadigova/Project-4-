@@ -297,20 +297,24 @@
   const cloneState = state => ({
     points: state.points.slice(),
     bar: state.bar.slice(),
-    off: state.off.slice()
+    off: state.off.slice(),
+    headMoves: state.headMoves.slice(),
+    firstTurn: state.firstTurn.slice(),
+    openingDouble: state.openingDouble.slice()
   });
 
   function initialState() {
     const points = Array(24).fill(0);
-    points[23] = 2;
-    points[12] = 5;
-    points[7] = 3;
-    points[5] = 5;
-    points[0] = -2;
-    points[11] = -5;
-    points[16] = -3;
-    points[18] = -5;
-    return { points, bar: [0, 0], off: [0, 0] };
+    points[0] = 15;
+    points[12] = -15;
+    return {
+      points,
+      bar: [0, 0],
+      off: [0, 0],
+      headMoves: [0, 0],
+      firstTurn: [true, true],
+      openingDouble: [false, false]
+    };
   }
 
   function playerIndex(player) {
@@ -321,23 +325,24 @@
     if (state.bar[playerIndex(player)] > 0) return false;
     return state.points.every((count, point) => {
       if (Math.sign(count) !== player || count === 0) return true;
-      return player === 1 ? point <= 5 : point >= 18;
+      return player === 1 ? point >= 18 : point >= 6 && point <= 11;
     });
   }
 
   function canLand(state, destination, player) {
     return destination < 0 || destination > 23 ||
-      Math.sign(state.points[destination]) !== -player ||
-      Math.abs(state.points[destination]) < 2;
+      state.points[destination] === 0 ||
+      Math.sign(state.points[destination]) === player;
   }
 
   function movesForDie(state, player, die) {
     const moves = [];
     const barIndex = playerIndex(player);
-    const direction = player === 1 ? -1 : 1;
+    const head = player === 1 ? 0 : 12;
+    const headMoveLimit = state.openingDouble[barIndex] ? 2 : 1;
 
     if (state.bar[barIndex] > 0) {
-      const destination = player === 1 ? 24 - die : die - 1;
+      const destination = player === 1 ? die - 1 : 12 + die - 1;
       if (canLand(state, destination, player)) {
         moves.push({ from: "bar", to: destination, die });
       }
@@ -346,17 +351,21 @@
 
     for (let point = 0; point < 24; point++) {
       if (Math.sign(state.points[point]) !== player) continue;
-      const destination = point + direction * die;
-      if (destination >= 0 && destination <= 23) {
-        if (canLand(state, destination, player)) moves.push({ from: point, to: destination, die });
+      if (point === head && state.headMoves[barIndex] >= headMoveLimit) continue;
+      const homeStart = player === 1 ? 18 : 6;
+      const homeEnd = player === 1 ? 24 : 12;
+      const inHome = point >= homeStart && point < homeEnd;
+      if (inHome && canBearOff(state, player) && point + die >= homeEnd) {
+        const exact = die === homeEnd - point;
+        const overshootAllowed = die > homeEnd - point &&
+          !state.points.slice(point + 1, homeEnd).some(count => Math.sign(count) === player);
+        if (exact || overshootAllowed) moves.push({ from: point, to: "off", die });
         continue;
       }
-      if (!canBearOff(state, player)) continue;
-      const exact = player === 1 ? die === point + 1 : die === 24 - point;
-      const overshootAllowed = player === 1
-        ? die > point + 1 && !state.points.slice(point + 1, 6).some(count => count > 0)
-        : die > 24 - point && !state.points.slice(18, point).some(count => count < 0);
-      if (exact || overshootAllowed) moves.push({ from: point, to: "off", die });
+      const destination = (point + die) % 24;
+      if (destination >= 0 && destination <= 23) {
+        if (canLand(state, destination, player)) moves.push({ from: point, to: destination, die });
+      }
     }
     return moves;
   }
@@ -368,14 +377,11 @@
       next.bar[index]--;
     } else {
       next.points[move.from] -= player;
+      if (move.from === (player === 1 ? 0 : 12)) next.headMoves[index]++;
     }
     if (move.to === "off") {
       next.off[index]++;
     } else {
-      if (Math.abs(next.points[move.to]) === 1 && Math.sign(next.points[move.to]) === -player) {
-        next.points[move.to] = 0;
-        next.bar[playerIndex(-player)]++;
-      }
       next.points[move.to] += player;
     }
     return next;
@@ -464,14 +470,15 @@
   let audioContext;
   const $ = id => document.getElementById(id);
   const boardOrder = [
-    ...Array.from({ length: 12 }, (_, i) => 12 + i),
-    ...Array.from({ length: 12 }, (_, i) => 11 - i)
+    ...Array.from({ length: 6 }, (_, i) => 23 - i),
+    ...Array.from({ length: 6 }, (_, i) => 17 - i),
+    ...Array.from({ length: 6 }, (_, i) => i),
+    ...Array.from({ length: 6 }, (_, i) => 6 + i)
   ];
 
   function pointPosition(point) {
-    if (point >= 12) return { row: 1, col: point <= 17 ? point - 11 : point - 10 };
-    const reversed = 11 - point;
-    return { row: 2, col: reversed <= 5 ? reversed + 1 : reversed + 2 };
+    if (point >= 12) return { row: 1, col: point <= 17 ? 25 - point : 24 - point };
+    return { row: 2, col: point <= 5 ? point + 1 : point + 2 };
   }
 
   function makePoint(point) {
@@ -480,9 +487,10 @@
     element.type = "button";
     element.className = `point ${row === 1 ? "top" : "bottom"}`;
     element.dataset.point = String(point);
+    if (point === 0 || point === 12) element.classList.add("head-point");
     element.style.gridRow = String(row);
     element.style.gridColumn = String(col);
-    element.setAttribute("aria-label", `Point ${point + 1}`);
+    element.setAttribute("aria-label", `Point ${point + 1}${point === 0 || point === 12 ? ", Head" : ""}`);
     element.addEventListener("click", () => handlePointClick(point));
     return element;
   }
@@ -525,7 +533,7 @@
   }
 
   function checkerMarkup(player, count) {
-    const visible = Math.min(count, 5);
+    const visible = count;
     let markup = `<div class="checker-stack" aria-hidden="true">`;
     for (let i = 0; i < visible; i++) markup += `<span class="checker ${player === 1 ? "player" : "ai"}"></span>`;
     markup += "</div>";
@@ -540,7 +548,8 @@
       const owner = Math.sign(count);
       element.classList.toggle("selected-point", game.selected === point);
       element.classList.toggle("legal-point", game.legal.some(move => move.to === point));
-      element.innerHTML = `<span class="point-label">${point + 1}</span>${count ? checkerMarkup(owner, Math.abs(count)) : ""}`;
+      const headLabel = point === 0 || point === 12 ? " · HEAD" : "";
+      element.innerHTML = `<span class="point-label">${point + 1}${headLabel}</span>${count ? checkerMarkup(owner, Math.abs(count)) : ""}`;
     }
     const playerBar = board.querySelector('[data-bar="player"]');
     const aiBar = board.querySelector('[data-bar="ai"]');
@@ -717,6 +726,9 @@
   }
 
   function endTurn() {
+    const endingPlayerIndex = playerIndex(game.player);
+    game.state.headMoves[endingPlayerIndex] = 0;
+    game.state.openingDouble[endingPlayerIndex] = false;
     game.selected = null;
     game.legal = [];
     game.dice = [];
@@ -772,24 +784,16 @@
   }
 
   function performMove(move) {
-    const beforeBar = game.state.bar[1];
-    const hitsBlot = typeof move.to === "number" &&
-      Math.abs(game.state.points[move.to]) === 1 &&
-      Math.sign(game.state.points[move.to]) === -1;
     animateChecker(move.from, move.to, 1);
-    if (hitsBlot) animateChecker(move.to, "bar", -1);
     game.state = applyMove(game.state, move, 1);
     consumeDisplayDie(move.die);
     game.dice = removeDie(game.dice, move.die);
     game.moveCount++;
     unlockSkill(1);
-    if (game.state.bar[1] > beforeBar) {
-      unlockSkill(3);
-      setMessage("Hit! The computer's checker goes to the bar.");
-    } else if (move.to === "off") {
+    if (move.to === "off") {
       unlockSkill(4);
       setMessage("Checker borne off — nice work!");
-    } else if (move.to <= 5) {
+    } else if (move.to >= 18) {
       unlockSkill(3);
       setMessage("Advancing your checkers toward home.");
     } else {
@@ -841,6 +845,10 @@
         const second = 1 + Math.floor(Math.random() * 6);
         game.dice = first === second ? [first, first, first, first] : [first, second];
         game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
+        const playerIndexForRoll = playerIndex(game.player);
+        game.state.openingDouble[playerIndexForRoll] = game.state.firstTurn[playerIndexForRoll] &&
+          first === second && [3, 4, 6].includes(first);
+        game.state.firstTurn[playerIndexForRoll] = false;
         if (first === second) unlockSkill(2);
         game.rolling = false;
         setMessage(first === second ? `Double ${first}s! You have four moves.` : "Select one of your checkers to see its legal moves.");
@@ -862,6 +870,10 @@
     const second = 1 + Math.floor(Math.random() * 6);
     game.dice = first === second ? [first, first, first, first] : [first, second];
     game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
+    const aiIndex = playerIndex(game.player);
+    game.state.openingDouble[aiIndex] = game.state.firstTurn[aiIndex] &&
+      first === second && [3, 4, 6].includes(first);
+    game.state.firstTurn[aiIndex] = false;
     game.rolling = true;
     const token = game.turnToken;
     setMessage("Computer is rolling...");
@@ -875,11 +887,7 @@
         return;
       }
       const move = moves[Math.floor(Math.random() * moves.length)];
-      const hitsBlot = typeof move.to === "number" &&
-        Math.abs(game.state.points[move.to]) === 1 &&
-        Math.sign(game.state.points[move.to]) === 1;
       animateChecker(move.from, move.to, -1);
-      if (hitsBlot) animateChecker(move.to, "bar", 1);
       game.state = applyMove(game.state, move, -1);
       consumeDisplayDie(move.die);
       game.dice = removeDie(game.dice, move.die);

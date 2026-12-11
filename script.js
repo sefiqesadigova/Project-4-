@@ -503,6 +503,11 @@
     bar.innerHTML = '<div class="bar-half top-half" data-bar="ai"><span class="bar-count"></span><span class="bar-title">BAR</span></div><div class="bar-half bottom-half" data-bar="player"><span class="bar-title">BAR</span><span class="bar-count"></span></div>';
     bar.querySelector('[data-bar="player"]').addEventListener("click", () => handlePointClick("bar"));
     board.appendChild(bar);
+    const diceArea = document.createElement("div");
+    diceArea.id = "dice-area";
+    diceArea.className = "board-dice-area";
+    diceArea.setAttribute("aria-label", "Dice result");
+    board.appendChild(diceArea);
     render();
   }
 
@@ -521,15 +526,29 @@
   function renderDice() {
     const diceArea = $("dice-area");
     const faces = game.displayDice;
+    const faceValues = { front: 1, back: 6, right: 2, left: 5, top: 3, bottom: 4 };
+    const restingRotations = {
+      1: [0, 0],
+      2: [0, -90],
+      3: [-90, 0],
+      4: [90, 0],
+      5: [0, 90],
+      6: [0, 180]
+    };
     const faceMarkup = faces.map((face, index) => {
+      const [faceX, faceY] = restingRotations[face.value];
+      const landingX = faceX + (index ? 5 : -5);
+      const landingY = faceY + (index ? -6 : 6);
       const stateClasses = [game.rolling ? "is-rolling" : "", face.used ? "is-used" : ""].filter(Boolean).join(" ");
-      return `<span class="die ${stateClasses}" aria-label="Die ${index + 1}: ${face.value}${face.used ? ", used" : ""}">${pipMarkup(face.value)}</span>`;
+      const faceMarkup = Object.entries(faceValues).map(([name, value]) =>
+        `<span class="die-face face-${name}">${pipMarkup(value)}</span>`
+      ).join("");
+      return `<span class="die-landing die-${index + 1} ${stateClasses}" role="img" aria-label="Die ${index + 1}: ${face.value}${face.used ? ", used" : ""}">
+        <span class="die-contact-shadow"></span>
+        <span class="die-cube" style="--landing-x:${landingX}deg;--landing-y:${landingY}deg;--landing-z:${index ? 7 : -6}deg;--roll-x:${540 + face.value * 90}deg;--roll-y:${720 + index * 180}deg;--roll-z:${360 + face.value * 45}deg">${faceMarkup}</span>
+      </span>`;
     }).join("");
-    const isDouble = faces.length === 2 && faces[0].value === faces[1].value;
-    const bonusMarkup = isDouble && !game.rolling
-      ? `<span class="die-bonus" aria-live="polite">DOUBLE · ${game.dice.length}/4 MOVES</span>`
-      : "";
-    diceArea.innerHTML = faceMarkup + bonusMarkup;
+    diceArea.innerHTML = faceMarkup;
   }
 
   function checkerMarkup(player, count) {
@@ -819,49 +838,30 @@
     game.rolling = true;
     const token = game.turnToken;
     unlockSkill(0);
-    const button = $("roll-button");
-    button.disabled = true;
     setMessage("Rolling...");
-    game.displayDice = [
-      { value: 1 + Math.floor(Math.random() * 6), used: false },
-      { value: 1 + Math.floor(Math.random() * 6), used: false }
-    ];
-    renderDice();
-    let frame = 0;
-    const animation = window.setInterval(() => {
-      if (token !== game.turnToken) {
-        window.clearInterval(animation);
-        return;
+    const first = 1 + Math.floor(Math.random() * 6);
+    const second = 1 + Math.floor(Math.random() * 6);
+    game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
+    render();
+    window.setTimeout(() => {
+      if (token !== game.turnToken) return;
+      game.dice = first === second ? [first, first, first, first] : [first, second];
+      const playerIndexForRoll = playerIndex(game.player);
+      game.state.openingDouble[playerIndexForRoll] = game.state.firstTurn[playerIndexForRoll] &&
+        first === second && [3, 4, 6].includes(first);
+      game.state.firstTurn[playerIndexForRoll] = false;
+      if (first === second) unlockSkill(2);
+      game.rolling = false;
+      setMessage(first === second ? `Double ${first}s! You have four moves.` : "Select one of your checkers to see its legal moves.");
+      render();
+      const sequences = currentSequences();
+      if (sequences.every(sequence => !sequence.length)) {
+        setMessage("No legal moves — passing your turn.");
+        window.setTimeout(() => {
+          if (token === game.turnToken && game.player === 1 && !game.gameOver) endTurn();
+        }, 850);
       }
-      game.displayDice = [
-        { value: 1 + Math.floor(Math.random() * 6), used: false },
-        { value: 1 + Math.floor(Math.random() * 6), used: false }
-      ];
-      renderDice();
-      frame++;
-      if (frame >= 7) {
-        window.clearInterval(animation);
-        const first = 1 + Math.floor(Math.random() * 6);
-        const second = 1 + Math.floor(Math.random() * 6);
-        game.dice = first === second ? [first, first, first, first] : [first, second];
-        game.displayDice = [{ value: first, used: false }, { value: second, used: false }];
-        const playerIndexForRoll = playerIndex(game.player);
-        game.state.openingDouble[playerIndexForRoll] = game.state.firstTurn[playerIndexForRoll] &&
-          first === second && [3, 4, 6].includes(first);
-        game.state.firstTurn[playerIndexForRoll] = false;
-        if (first === second) unlockSkill(2);
-        game.rolling = false;
-        setMessage(first === second ? `Double ${first}s! You have four moves.` : "Select one of your checkers to see its legal moves.");
-        render();
-        const sequences = currentSequences();
-        if (sequences.every(sequence => !sequence.length)) {
-          setMessage("No legal moves — passing your turn.");
-          window.setTimeout(() => {
-            if (token === game.turnToken && game.player === 1 && !game.gameOver) endTurn();
-          }, 850);
-        }
-      }
-    }, 70);
+    }, 720);
   }
 
   function playAiTurn() {

@@ -53,24 +53,27 @@
     let height = 0;
     let pixelRatio = 1;
     let frameId = 0;
+    let lastDrawTimestamp = 0;
     let pointerX = .5;
     let pointerY = .5;
     let targetPointerX = .5;
     let targetPointerY = .5;
     let lastTimestamp = 0;
+    const frameInterval = 1000 / 30;
 
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+      pixelRatio = 1;
       canvas.width = Math.round(width * pixelRatio);
       canvas.height = Math.round(height * pixelRatio);
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      draw(performance.now());
+      const now = performance.now();
+      draw(now);
+      lastDrawTimestamp = now;
       window.cancelAnimationFrame(frameId);
-      if (!reduceMotion.matches && document.visibilityState === "visible") {
-        frameId = window.requestAnimationFrame(animate);
-      }
+      frameId = 0;
+      resumeAnimation();
     }
 
     function project(vertex, rotation, centerX, centerY, size) {
@@ -97,25 +100,12 @@
       const delta = lastTimestamp ? Math.min(timestamp - lastTimestamp, 40) : 16;
       lastTimestamp = timestamp;
       if (!reduceMotion.matches) {
-        pointerX += (targetPointerX - pointerX) * .035;
-        pointerY += (targetPointerY - pointerY) * .035;
+        const pointerEase = 1 - Math.pow(.965, delta / 16);
+        pointerX += (targetPointerX - pointerX) * pointerEase;
+        pointerY += (targetPointerY - pointerY) * pointerEase;
       }
       context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
       context.clearRect(0, 0, width, height);
-
-      const backdrop = context.createLinearGradient(0, 0, width * .7, height);
-      backdrop.addColorStop(0, "#050811");
-      backdrop.addColorStop(.52, "#07101d");
-      backdrop.addColorStop(1, "#050811");
-      context.fillStyle = backdrop;
-      context.fillRect(0, 0, width, height);
-      const glowX = width * (.5 + (pointerX - .5) * .1);
-      const glowY = height * (.45 + (pointerY - .5) * .1);
-      const glow = context.createRadialGradient(glowX, glowY, 8, glowX, glowY, Math.max(width, height) * .65);
-      glow.addColorStop(0, "rgba(16, 71, 151, .12)");
-      glow.addColorStop(1, "rgba(5, 8, 17, 0)");
-      context.fillStyle = glow;
-      context.fillRect(0, 0, width, height);
 
       triangles.forEach((shape, index) => {
         if (!reduceMotion.matches) shape.phase += delta * shape.speed;
@@ -193,10 +183,19 @@
     }
 
     function animate(timestamp) {
-      draw(timestamp);
+      frameId = 0;
+      if (timestamp - lastDrawTimestamp >= frameInterval) {
+        draw(timestamp);
+        lastDrawTimestamp = timestamp;
+      }
       if (!reduceMotion.matches && document.visibilityState === "visible") {
         frameId = window.requestAnimationFrame(animate);
       }
+    }
+
+    function resumeAnimation() {
+      if (reduceMotion.matches || document.visibilityState !== "visible" || frameId) return;
+      frameId = window.requestAnimationFrame(animate);
     }
 
     window.addEventListener("resize", resize, { passive: true });
@@ -207,23 +206,34 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
         window.cancelAnimationFrame(frameId);
+        frameId = 0;
       } else {
         lastTimestamp = 0;
+        lastDrawTimestamp = 0;
         window.cancelAnimationFrame(frameId);
-        frameId = window.requestAnimationFrame(animate);
+        frameId = 0;
+        resumeAnimation();
       }
     });
     if (typeof reduceMotion.addEventListener === "function") {
       reduceMotion.addEventListener("change", () => {
         window.cancelAnimationFrame(frameId);
+        frameId = 0;
         if (reduceMotion.matches) draw(performance.now());
-        else frameId = window.requestAnimationFrame(animate);
+        else {
+          lastDrawTimestamp = 0;
+          resumeAnimation();
+        }
       });
     } else if (typeof reduceMotion.addListener === "function") {
       reduceMotion.addListener(() => {
         window.cancelAnimationFrame(frameId);
+        frameId = 0;
         if (reduceMotion.matches) draw(performance.now());
-        else frameId = window.requestAnimationFrame(animate);
+        else {
+          lastDrawTimestamp = 0;
+          resumeAnimation();
+        }
       });
     }
 
